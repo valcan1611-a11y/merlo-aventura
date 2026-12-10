@@ -78,13 +78,56 @@ export function closeAdminAuthModal() {
     document.body.classList.remove('overflow-hidden');
 }
 
-function openAdminDashboard() {
+async function openAdminDashboard() {
     populateSettingsForm(settingsService.getSettings());
     switchAdminTab('reservations');
     renderDashboard();
 
     document.getElementById('adminModal')?.classList.remove('hidden');
     document.body.classList.add('overflow-hidden');
+
+    await syncAdminFromCloud(false);
+}
+
+async function syncAdminFromCloud(showFeedback = true) {
+    const btn = document.getElementById('adminRefreshCloudBtn');
+    const icon = btn?.querySelector('i');
+    if (icon) icon.classList.add('fa-spin');
+
+    const status = await bookingService.syncFromCloud();
+    updateCloudStatusBadges(status.cloud, status.emailConfigured);
+    renderDashboard();
+
+    if (icon) setTimeout(() => icon.classList.remove('fa-spin'), 300);
+    if (showFeedback) {
+        showToast(
+            status.cloud
+                ? 'Reservas sincronizadas desde la nube (Upstash Redis).'
+                : 'Modo local activo (conectá Upstash Redis en Vercel Storage para sincronización multi-dispositivo).',
+            status.cloud ? 'success' : 'info'
+        );
+    }
+}
+
+function updateCloudStatusBadges(cloudOn, emailOn) {
+    const cloudEl = document.getElementById('adminCloudBadge');
+    const emailEl = document.getElementById('adminEmailBadge');
+    if (cloudEl) {
+        cloudEl.className = cloudOn
+            ? 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-950/90 text-emerald-300 border border-emerald-700/60'
+            : 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold bg-amber-950/80 text-amber-300 border border-amber-700/50';
+        cloudEl.innerHTML = cloudOn
+            ? '<i class="fa-solid fa-cloud-check"></i><span>Nube Upstash activa</span>'
+            : '<i class="fa-solid fa-hard-drive"></i><span>Modo Local (sin Upstash)</span>';
+    }
+    if (emailEl) {
+        emailEl.className = emailOn
+            ? 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold bg-sky-950/90 text-sky-300 border border-sky-700/60'
+            : 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold bg-stone-900 text-stone-400 border border-stone-700';
+        emailEl.innerHTML = emailOn
+            ? '<i class="fa-solid fa-envelope-circle-check"></i><span>Resend Email activo</span>'
+            : '<i class="fa-regular fa-envelope"></i><span>Email: falta RESEND_API_KEY</span>';
+    }
 }
 
 export function closeAdminDashboard() {
@@ -175,6 +218,7 @@ function bindDashboardEvents() {
         });
     });
 
+    document.getElementById('adminRefreshCloudBtn')?.addEventListener('click', () => syncAdminFromCloud(true));
     document.getElementById('adminExportCsvBtn')?.addEventListener('click', exportFilteredCSV);
     document.getElementById('adminSettingsForm')?.addEventListener('submit', handleSaveSettings);
 }
@@ -290,22 +334,28 @@ function renderReservationsTable() {
                             <i class="${meta.icon}" aria-hidden="true"></i>
                             ${meta.label}
                         </span>
+                        ${
+                            r.confirmationEmailSent
+                                ? '<div class="text-[10px] text-sky-300 mt-1 flex items-center gap-1"><i class="fa-solid fa-envelope-circle-check"></i>Mail enviado</div>'
+                                : ''
+                        }
                     </td>
                     <td class="p-3 align-top">
                         <div class="flex flex-wrap items-center justify-end gap-1.5">
                             ${
                                 r.paymentStatus !== 'approved'
-                                    ? `<button type="button" data-res-action="approved" data-res-code="${escapeHTML(r.code)}" class="px-2.5 py-1 rounded-lg bg-emerald-900/90 hover:bg-emerald-800 text-emerald-200 text-[11px] font-bold transition-colors">Aprobar</button>`
-                                    : ''
+                                    ? `<button type="button" data-res-approve-mail="${escapeHTML(r.code)}" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold transition-colors flex items-center gap-1" title="Aprobar transferencia y enviar mail de confirmación al cliente"><i class="fa-solid fa-envelope-circle-check"></i><span>Aprobar + Mail</span></button>
+                                       <button type="button" data-res-action="approved" data-res-code="${escapeHTML(r.code)}" class="px-2 py-1 rounded-lg bg-emerald-950/90 hover:bg-emerald-900 text-emerald-300 border border-emerald-800/60 text-[11px] font-bold transition-colors">Aprobar</button>`
+                                    : `<button type="button" data-res-send-mail="${escapeHTML(r.code)}" class="px-2.5 py-1 rounded-lg bg-sky-950/90 hover:bg-sky-900 text-sky-300 border border-sky-700/60 text-[11px] font-bold transition-colors flex items-center gap-1" title="Enviar o reenviar mail de confirmación"><i class="fa-solid fa-paper-plane"></i><span>${r.confirmationEmailSent ? 'Reenviar Mail' : 'Enviar Mail'}</span></button>`
                             }
                             ${
                                 r.paymentStatus !== 'pending'
-                                    ? `<button type="button" data-res-action="pending" data-res-code="${escapeHTML(r.code)}" class="px-2.5 py-1 rounded-lg bg-amber-950/90 hover:bg-amber-900 text-amber-300 border border-amber-800/60 text-[11px] font-bold transition-colors">Pendiente</button>`
+                                    ? `<button type="button" data-res-action="pending" data-res-code="${escapeHTML(r.code)}" class="px-2 py-1 rounded-lg bg-amber-950/90 hover:bg-amber-900 text-amber-300 border border-amber-800/60 text-[11px] font-bold transition-colors">Pendiente</button>`
                                     : ''
                             }
                             ${
                                 r.paymentStatus !== 'cancelled'
-                                    ? `<button type="button" data-res-action="cancelled" data-res-code="${escapeHTML(r.code)}" class="px-2.5 py-1 rounded-lg bg-rose-950/90 hover:bg-rose-900 text-rose-300 border border-rose-800/60 text-[11px] font-bold transition-colors">Cancelar</button>`
+                                    ? `<button type="button" data-res-action="cancelled" data-res-code="${escapeHTML(r.code)}" class="px-2 py-1 rounded-lg bg-rose-950/90 hover:bg-rose-900 text-rose-300 border border-rose-800/60 text-[11px] font-bold transition-colors">Cancelar</button>`
                                     : ''
                             }
                             <button type="button" data-res-voucher="${escapeHTML(r.code)}" class="px-2 py-1 rounded-lg bg-stone-800 hover:bg-stone-700 text-stone-200 text-[11px]" title="Ver Voucher">
@@ -317,6 +367,40 @@ function renderReservationsTable() {
             `;
         })
         .join('');
+
+    tbody.querySelectorAll('[data-res-approve-mail]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+            const code = btn.getAttribute('data-res-approve-mail');
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Enviando...';
+            const { emailResult } = await bookingService.updateStatusAndEmail(code, 'approved', { sendEmail: true });
+            if (emailResult?.sent) {
+                showToast(`Reserva ${code} aprobada y mail de confirmación enviado.`, 'success');
+            } else if (emailResult && !emailResult.configured) {
+                showToast(`Reserva ${code} aprobada. Agregá RESEND_API_KEY en Vercel para enviar mails automáticos.`, 'warning', 5000);
+            } else {
+                showToast(`Reserva ${code} aprobada, pero falló el envío de mail: ${emailResult?.error || 'revisá Resend'}`, 'warning', 5000);
+            }
+        });
+    });
+
+    tbody.querySelectorAll('[data-res-send-mail]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+            const code = btn.getAttribute('data-res-send-mail');
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
+            const emailResult = await bookingService.sendConfirmationEmail(code, { force: true });
+            if (emailResult?.sent) {
+                showToast(`Mail de confirmación enviado para ${code}.`, 'success');
+            } else if (!emailResult?.configured) {
+                showToast('Agregá RESEND_API_KEY en Vercel Environment Variables para activar el envío de mails.', 'warning', 5000);
+                renderReservationsTable();
+            } else {
+                showToast(`No se pudo enviar el mail: ${emailResult?.error || 'error desconocido'}`, 'error');
+                renderReservationsTable();
+            }
+        });
+    });
 
     tbody.querySelectorAll('[data-res-action]').forEach((btn) => {
         btn.addEventListener('click', () => {

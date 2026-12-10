@@ -16,6 +16,11 @@ import {
 
 const RESERVATIONS_KEY = 'ma_reservations';
 const listeners = new Set();
+const cloudStatus = {
+    checked: false,
+    cloudConfigured: false,
+    emailConfigured: false
+};
 
 function normalizeReservation(raw) {
     const exc =
@@ -61,6 +66,8 @@ function normalizeReservation(raw) {
         notes: String(raw.notes || ''),
         paymentMethod: raw.paymentMethod === 'mercadopago' ? 'mercadopago' : 'transferencia',
         paymentStatus,
+        confirmationEmailSent: Boolean(raw.confirmationEmailSent),
+        confirmationEmailSentAt: raw.confirmationEmailSentAt || null,
         createdAt: raw.createdAt || new Date().toISOString(),
         dateCreated: raw.dateCreated || new Date().toLocaleDateString('es-AR')
     };
@@ -227,7 +234,69 @@ export const bookingService = {
         list.unshift(reservation);
         localAdapter.saveAll(list);
         notifyListeners();
+
+        // Sincronización en segundo plano con la nube (Vercel + Upstash Redis)
+        fetch('/api/reservations', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ reservation })
+        })
+            .then((r) => (r.ok ? r.json() : null))
+            .then((data) => {
+                if (data) {
+                    cloudStatus.checked = true;
+                    cloudStatus.cloudConfigured = Boolean(data.cloud);
+                    cloudStatus.emailConfigured = Boolean(data.emailConfigured);
+                }
+            })
+            .catch(() => {});
+
         return reservation;
+    },
+
+    getCloudStatus() {
+        return { ...cloudStatus };
+    },
+
+    mergeCloudReservations(cloudList) {
+        if (!Array.isArray(cloudList)) return localAdapter.getAll();
+        const localList = localAdapter.getAll();
+        const byCode = new Map();
+
+        // Primero locales, luego la nube sobrescribe con el estado más actualizado
+        localList.forEach((r) => byCode.set(r.code, r));
+        cloudList.forEach((raw) => {
+            const norm = normalizeReservation(raw);
+            byCode.set(norm.code, norm);
+        });
+
+        const merged = Array.from(byCode.values()).sort((a, b) =>
+            String(b.createdAt || '').localeCompare(String(a.createdAt || ''))
+        );
+        localAdapter.saveAll(merged);
+        notifyListeners();
+        return merged;
+    },
+
+    async syncFromCloud() {
+        try {
+            const resp = await fetch('/api/reservations');
+            if (!resp.ok) return { cloud: false, emailConfigured: false, reservations: localAdapter.getAll() };
+            const data = await resp.json();
+            cloudStatus.checked = true;
+            cloudStatus.cloudConfigured = Boolean(data.cloud);
+            cloudStatus.emailConfigured = Boolean(data.emailConfigured);
+            if (data.cloud && Array.isArray(data.reservations)) {
+                this.mergeCloudReservations(data.reservations);
+            }
+            return {
+                cloud: cloudStatus.cloudConfigured,
+                emailConfigured: cloudStatus.emailConfigured,
+                reservations: localAdapter.getAll()
+            };
+        } catch {
+            return { cloud: false, emailConfigured: false, reservations: localAdapter.getAll() };
+        }
     },
 
     updateStatus(code, newStatus) {
@@ -239,7 +308,65 @@ export const bookingService = {
         list[idx] = { ...list[idx], paymentStatus: newStatus };
         localAdapter.saveAll(list);
         notifyListeners();
+
+        // Persistir cambio de estado en la nube si está disponible
+        fetch('/api/reservations', {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ code, status: newStatus, sendEmail: false })
+        }).catch(() => {});
+
         return list[idx];
+    },
+
+    async updateStatusAndEmail(code, newStatus, { sendEmail = false } = {}) {
+        const updated = this.updateStatus(code, newStatus);
+        if (!updated) return { reservation: null, emailResult: null };
+
+        if (!sendEmail) {
+            return { reservation: updated, emailResult: null };
+        }
+
+        const emailResult = await this.sendConfirmationEmail(code, { force: true });
+        return { reservation: this.getByCode(code) || updated, emailResult };
+    },
+
+    async sendConfirmationEmail(code, { force = false } = {}) {
+        const res = this.getByCode(code);
+        if (!res) return { sent: false, error: 'Reserva no encontrada.' };
+        if (!force && res.confirmationEmailSent) {
+            return { sent: true, alreadySent: true, configured: true };
+        }
+
+        try {
+            const resp = await fetch('/api/send-email', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ code: res.code, reservation: res, force })
+            });
+            if (!resp.ok) {
+                return { sent: false, configured: false, error: 'Servicio de email no disponible en este entorno.' };
+            }
+            const data = await resp.json();
+            cloudStatus.emailConfigured = Boolean(data.configured);
+
+            if (data.sent) {
+                const list = localAdapter.getAll();
+                const idx = list.findIndex((r) => r.code === res.code);
+                if (idx >= 0) {
+                    list[idx] = {
+                        ...list[idx],
+                        confirmationEmailSent: true,
+                        confirmationEmailSentAt: new Date().toISOString()
+                    };
+                    localAdapter.saveAll(list);
+                    notifyListeners();
+                }
+            }
+            return data;
+        } catch {
+            return { sent: false, configured: false, error: 'No se pudo conectar con /api/send-email.' };
+        }
     },
 
     filter({ query = '', status = 'all' } = {}) {

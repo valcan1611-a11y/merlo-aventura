@@ -89,7 +89,12 @@
                 </nav>
 
                 <!-- CTAs Desktop -->
-                <div class="hidden lg:flex items-center gap-3 shrink-0">
+                <div class="hidden lg:flex items-center gap-2.5 shrink-0">
+                    <button type="button" id="navCustomerBtn"
+                            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-stone-900 border border-stone-800 hover:border-amber-500/50 text-stone-200 hover:text-white text-xs font-bold transition-colors">
+                        <i class="fa-regular fa-user text-amber-400" aria-hidden="true"></i>
+                        <span>Mis Reservas</span>
+                    </button>
                     <a id="navWhatsappBtn" href="https://wa.me/5492664123456" target="_blank" rel="noopener"
                        class="w-10 h-10 rounded-full bg-stone-900 border border-stone-800 hover:border-emerald-500/60 text-stone-300 hover:text-emerald-400 flex items-center justify-center transition-colors text-lg"
                        aria-label="Consultar por WhatsApp" title="Consultar por WhatsApp">
@@ -128,6 +133,10 @@
                 <i class="fa-solid fa-map-location-dot" aria-hidden="true"></i>
                 <span>Abrir Visor GPS 3D</span>
             </a>
+            <button type="button" id="mobileCustomerBtn" class="w-full flex items-center gap-2 px-3 py-3 rounded-xl border border-stone-700 bg-stone-900/90 text-stone-100 hover:border-amber-500/50 font-bold text-sm">
+                <i class="fa-regular fa-user text-amber-400" aria-hidden="true"></i>
+                <span>Mis Reservas / Iniciar Sesión</span>
+            </button>
             <div class="pt-3 flex flex-col gap-2.5">
                 <button type="button" data-open-booking-global class="w-full py-3 text-center text-stone-950 font-heading font-black text-sm bg-amber-400 hover:bg-amber-300 rounded-xl shadow-lg">
                     <i class="fa-solid fa-calendar-check mr-2" aria-hidden="true"></i>Reservar Salida Online
@@ -796,13 +805,15 @@
 
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                 <div>
-                                    <label for="custEmail" class="block text-xs font-bold text-stone-300 mb-1.5">Email para tu voucher *</label>
+                                    <label for="custEmail" class="block text-xs font-bold text-stone-300 mb-1.5">Email (usuario y voucher) *</label>
                                     <input type="email" id="custEmail" autocomplete="email" placeholder="tuemail@ejemplo.com" class="w-full bg-stone-950 border border-stone-700 rounded-xl px-4 py-3 text-stone-100 text-sm focus:border-amber-500 outline-none">
                                     <p id="custEmailError" class="hidden text-xs text-rose-400 mt-1 font-medium"></p>
                                 </div>
                                 <div>
-                                    <label for="custDNI" class="block text-xs font-bold text-stone-300 mb-1.5">DNI o Pasaporte (para seguro)</label>
-                                    <input type="text" id="custDNI" placeholder="Opcional" class="w-full bg-stone-950 border border-stone-700 rounded-xl px-4 py-3 text-stone-100 text-sm focus:border-amber-500 outline-none">
+                                    <label for="custDNI" class="block text-xs font-bold text-stone-300 mb-1.5">DNI o Pasaporte (seguro y acceso) *</label>
+                                    <input type="text" id="custDNI" placeholder="Ej: 35123456" class="w-full bg-stone-950 border border-stone-700 rounded-xl px-4 py-3 text-stone-100 text-sm focus:border-amber-500 outline-none">
+                                    <p id="custDNIError" class="hidden text-xs text-rose-400 mt-1 font-medium"></p>
+                                    <p class="text-[11px] text-stone-400 mt-1">Con tu Email + DNI quedás registrado para ver tus reservas cuando quieras.</p>
                                 </div>
                             </div>
 
@@ -1197,10 +1208,17 @@
                 <!-- Header -->
                 <div class="bg-sierra-950 px-5 sm:px-6 py-4 border-b border-stone-800 flex flex-wrap items-center justify-between gap-3 shrink-0">
                     <div>
-                        <h3 id="adminDashboardTitle" class="font-heading font-black text-lg sm:text-xl text-white">Panel de Administración</h3>
-                        <p class="text-xs text-stone-400">Gestión de reservas, estados, exportación CSV y configuración</p>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <h3 id="adminDashboardTitle" class="font-heading font-black text-lg sm:text-xl text-white">Panel de Administración</h3>
+                            <span id="adminCloudBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold bg-stone-900 text-stone-400 border border-stone-700">Verificando...</span>
+                            <span id="adminEmailBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold bg-stone-900 text-stone-400 border border-stone-700">Email...</span>
+                        </div>
+                        <p class="text-xs text-stone-400 mt-0.5">Gestión de reservas, envío de mails de confirmación, CSV y configuración</p>
                     </div>
                     <div class="flex items-center gap-2">
+                        <button type="button" id="adminRefreshCloudBtn" title="Sincronizar reservas desde la nube" class="px-3 py-2 rounded-xl bg-stone-900 hover:bg-stone-800 text-amber-300 border border-stone-800 text-xs font-bold transition-colors flex items-center gap-1.5">
+                            <i class="fa-solid fa-arrows-rotate" aria-hidden="true"></i><span class="hidden sm:inline">Actualizar</span>
+                        </button>
                         <button type="button" id="adminTabReservationsBtn"></button>
                         <button type="button" id="adminTabSettingsBtn"></button>
                         <button type="button" id="adminLogoutBtn" title="Cerrar sesión admin" class="px-3 py-2 rounded-xl bg-stone-900 hover:bg-rose-950 text-stone-300 hover:text-rose-300 border border-stone-800 text-xs font-semibold transition-colors">
@@ -1366,6 +1384,92 @@
                                 </button>
                             </div>
                         </form>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- MODAL 8: PORTAL DE CLIENTE ("MIS RESERVAS" — EMAIL + DNI) -->
+    <!-- ============================================================ -->
+    <div id="customerPortalModal" class="fixed inset-0 z-50 hidden overflow-y-auto" role="dialog" aria-modal="true" aria-labelledby="customerPortalTitle">
+        <div id="customerPortalBackdrop" class="fixed inset-0 bg-stone-950/85 backdrop-blur-sm"></div>
+        <div class="flex min-h-screen items-center justify-center p-3 sm:p-5">
+            <div class="relative w-full max-w-2xl rounded-3xl bg-stone-900 border border-stone-800 text-left shadow-2xl my-4 max-h-[92vh] flex flex-col overflow-hidden">
+
+                <!-- Header -->
+                <div class="bg-sierra-950 px-5 sm:px-6 py-4 border-b border-stone-800 flex items-center justify-between gap-3 shrink-0">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-400 flex items-center justify-center">
+                            <i class="fa-solid fa-user-check" aria-hidden="true"></i>
+                        </div>
+                        <div>
+                            <h3 id="customerPortalTitle" class="font-heading font-black text-lg text-white">Mis Reservas</h3>
+                            <p class="text-xs text-stone-400">Merlo Aventura · Acceso de clientes</p>
+                        </div>
+                    </div>
+                    <button type="button" id="customerPortalCloseBtn" aria-label="Cerrar Mis Reservas" class="p-2 rounded-xl text-stone-400 hover:text-white hover:bg-stone-800">
+                        <i class="fa-solid fa-xmark text-lg" aria-hidden="true"></i>
+                    </button>
+                </div>
+
+                <!-- Body -->
+                <div class="overflow-y-auto p-5 sm:p-6">
+
+                    <!-- Vista 1: Login con Email + DNI -->
+                    <div id="customerLoginView" class="space-y-5">
+                        <div class="p-4 rounded-2xl bg-sierra-950 border border-stone-800 text-xs text-stone-300 leading-relaxed">
+                            <strong class="text-amber-400 block mb-1"><i class="fa-solid fa-circle-info mr-1" aria-hidden="true"></i>¿Cómo accedés a tus reservas?</strong>
+                            Cuando reservás una excursión, tu cuenta se crea automáticamente con tu <strong>Email</strong> como usuario y tu <strong>DNI</strong> como contraseña. Si cerraste sesión o entrás desde otro dispositivo, ingresá acá abajo:
+                        </div>
+
+                        <form id="customerLoginForm" class="space-y-4">
+                            <div>
+                                <label for="custLoginEmail" class="block text-xs font-bold text-stone-300 mb-1.5">Email registrado</label>
+                                <input type="email" id="custLoginEmail" required autocomplete="email" placeholder="tuemail@ejemplo.com" class="w-full bg-stone-950 border border-stone-700 rounded-xl px-4 py-3 text-sm text-white focus:border-amber-500 outline-none">
+                            </div>
+                            <div>
+                                <label for="custLoginDni" class="block text-xs font-bold text-stone-300 mb-1.5">DNI / Pasaporte (contraseña)</label>
+                                <div class="relative">
+                                    <input type="password" id="custLoginDni" required autocomplete="current-password" placeholder="Sin puntos ni espacios (ej: 35123456)" class="w-full bg-stone-950 border border-stone-700 rounded-xl pl-4 pr-11 py-3 text-sm text-white focus:border-amber-500 outline-none">
+                                    <button type="button" id="custLoginDniToggle" aria-label="Mostrar u ocultar DNI" class="absolute right-3 top-1/2 -translate-y-1/2 text-stone-400 hover:text-white p-1">
+                                        <i class="fa-regular fa-eye" aria-hidden="true"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            <p id="custLoginError" class="hidden text-xs text-rose-400 font-medium"></p>
+                            <button type="submit" id="custLoginSubmitBtn" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-stone-950 font-heading font-black text-xs uppercase tracking-wider shadow-lg transition-all">
+                                <i class="fa-solid fa-right-to-bracket mr-1.5" aria-hidden="true"></i>Ver Mis Reservas
+                            </button>
+                        </form>
+                    </div>
+
+                    <!-- Vista 2: Cuenta Activa y Excursiones Reservadas -->
+                    <div id="customerAccountView" class="hidden space-y-5">
+                        <div class="p-4 rounded-2xl bg-sierra-950 border border-stone-800 flex flex-wrap items-center justify-between gap-3">
+                            <div>
+                                <div id="customerProfileName" class="font-heading font-black text-base text-white">-</div>
+                                <div id="customerProfileMeta" class="text-xs text-stone-400 mt-0.5">-</div>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <button type="button" id="customerRefreshBtn" title="Actualizar estado de reservas" class="px-3 py-2 rounded-xl bg-stone-900 hover:bg-stone-800 border border-stone-700 text-amber-300 text-xs font-bold flex items-center gap-1.5 transition-colors">
+                                    <i class="fa-solid fa-arrows-rotate" aria-hidden="true"></i><span>Actualizar</span>
+                                </button>
+                                <button type="button" id="customerLogoutBtn" class="px-3 py-2 rounded-xl bg-stone-900 hover:bg-rose-950 border border-stone-700 hover:border-rose-800 text-stone-300 hover:text-rose-300 text-xs font-bold flex items-center gap-1.5 transition-colors">
+                                    <i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i><span>Cerrar sesión</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div id="customerReservationsList" class="space-y-3"></div>
+
+                        <div class="pt-2 border-t border-stone-800 flex justify-end">
+                            <button type="button" id="customerNewBookingBtn" class="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-stone-950 font-heading font-black text-xs uppercase tracking-wider shadow transition-colors">
+                                <i class="fa-solid fa-plus mr-1.5" aria-hidden="true"></i>Reservar otra excursión
+                            </button>
+                        </div>
                     </div>
 
                 </div>

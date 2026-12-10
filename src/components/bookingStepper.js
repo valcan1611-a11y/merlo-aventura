@@ -8,6 +8,7 @@
 import { EXCURSIONS, getExcursionById } from '../data/excursions.js';
 import { SITE_CONFIG } from '../data/siteConfig.js';
 import { bookingService } from '../services/bookingService.js';
+import { customerService } from '../services/customerService.js';
 import { settingsService } from '../services/settingsService.js';
 import { escapeHTML, formatARS, formatARSFull, formatDateES } from '../utils/formatters.js';
 import { showToast } from '../utils/toast.js';
@@ -150,7 +151,7 @@ function bindEvents() {
     });
 
     // Limpiar errores inline al escribir
-    ['custName', 'custPhone', 'custEmail', 'custPickupZone', 'custHotel'].forEach((id) => {
+    ['custName', 'custPhone', 'custEmail', 'custDNI', 'custPickupZone', 'custHotel'].forEach((id) => {
         const el = document.getElementById(id);
         el?.addEventListener('input', () => clearFieldError(id));
         el?.addEventListener('change', () => clearFieldError(id));
@@ -215,10 +216,29 @@ export function openBookingModal(excursionId = null) {
     }
 
     selectExcursion(exc.id, { preserveAdults: true });
+    prefillLoggedCustomer();
     goToStep(1);
 
     modal.classList.remove('hidden');
     document.body.classList.add('overflow-hidden');
+}
+
+function prefillLoggedCustomer() {
+    const current = customerService.getCurrentCustomer();
+    if (!current) return;
+    const setIfEmpty = (id, val) => {
+        const el = document.getElementById(id);
+        if (el && !el.value.trim() && val) el.value = val;
+    };
+    setIfEmpty('custName', current.name);
+    setIfEmpty('custPhone', current.phone);
+    setIfEmpty('custEmail', current.email);
+    setIfEmpty('custDNI', current.dniDisplay || current.dniNorm);
+    setIfEmpty('custHotel', current.hotel);
+    const zoneSel = document.getElementById('custPickupZone');
+    if (zoneSel && !zoneSel.value && current.pickupZone) {
+        zoneSel.value = current.pickupZone;
+    }
 }
 
 export function closeBookingModal() {
@@ -480,6 +500,7 @@ function validateStep2() {
     const name = document.getElementById('custName')?.value.trim() || '';
     const phone = document.getElementById('custPhone')?.value.trim() || '';
     const email = document.getElementById('custEmail')?.value.trim() || '';
+    const dni = document.getElementById('custDNI')?.value.trim() || '';
     const pickupZone = document.getElementById('custPickupZone')?.value || '';
     const hotel = document.getElementById('custHotel')?.value.trim() || '';
 
@@ -494,7 +515,12 @@ function validateStep2() {
     }
 
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-        setFieldError('custEmail', 'Ingresá un correo electrónico válido para tu voucher.');
+        setFieldError('custEmail', 'Ingresá un correo electrónico válido para tu voucher y cuenta.');
+        valid = false;
+    }
+
+    if (dni.replace(/[^a-zA-Z0-9]/g, '').length < 5) {
+        setFieldError('custDNI', 'Ingresá tu DNI o Pasaporte (se usa para el seguro y para acceder a Mis Reservas).');
         valid = false;
     }
 
@@ -579,8 +605,11 @@ function handleBookingSubmit(e) {
             paymentMethod: payMethod
         });
 
+        // Registro automático de cliente (Email + DNI) con sesión iniciada
+        customerService.registerFromBooking(reservation);
+
         closeBookingModal();
-        showToast(`Reserva ${reservation.code} registrada correctamente.`, 'success');
+        showToast(`Reserva ${reservation.code} registrada · Tu cuenta en "Mis Reservas" quedó activa.`, 'success');
         onBookingCreatedCallback(reservation);
     } catch (err) {
         showToast(err.message || 'No se pudo completar la reserva.', 'error');
@@ -617,7 +646,7 @@ function clearFieldError(inputId) {
 }
 
 function clearAllFieldErrors() {
-    ['modalDatePicker', 'custName', 'custPhone', 'custEmail', 'custPickupZone', 'custHotel'].forEach(clearFieldError);
+    ['modalDatePicker', 'custName', 'custPhone', 'custEmail', 'custDNI', 'custPickupZone', 'custHotel'].forEach(clearFieldError);
 }
 
 function setText(id, val) {

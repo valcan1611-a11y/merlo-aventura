@@ -33,6 +33,11 @@ import {
     isAdminOpen,
     openAdminEntry
 } from './components/adminPanel.js';
+import {
+    closeCustomerPortal,
+    initCustomerPortal,
+    isCustomerPortalOpen
+} from './components/customerPortal.js';
 
 document.addEventListener('DOMContentLoaded', () => {
     // 1. Navegación, Hero, Flota, Paso a Paso, Testimonios, FAQ, Consulta y Footer
@@ -65,6 +70,16 @@ document.addEventListener('DOMContentLoaded', () => {
         onOpenVoucher: (res) => openVoucherModal(res)
     });
 
+    // 6b. Apartado de Clientes ("Mis Reservas" con Email + DNI)
+    initCustomerPortal({
+        onOpenVoucher: (res) => openVoucherModal(res),
+        onOpenPayment: (res) => handlePostBookingFlow(res),
+        onOpenBooking: () => openBookingModal()
+    });
+
+    // Sincronizar reservas desde la nube al iniciar (si Upstash está conectado en Vercel)
+    bookingService.syncFromCloud();
+
     // 7. Disparadores globales de botones estáticos en HTML
     document.querySelectorAll('[data-open-booking-global]').forEach((btn) => {
         btn.addEventListener('click', () => openBookingModal());
@@ -77,6 +92,8 @@ document.addEventListener('DOMContentLoaded', () => {
         if (e.key !== 'Escape') return;
         if (isAdminOpen()) {
             closeAllAdminModals();
+        } else if (isCustomerPortalOpen()) {
+            closeCustomerPortal();
         } else if (isAnyPaymentOrVoucherOpen()) {
             closeAllPaymentModals();
         } else if (isBookingModalOpen()) {
@@ -97,6 +114,12 @@ document.addEventListener('DOMContentLoaded', () => {
                 const updated = bookingService.updateStatus(mpCode, 'approved') || existing;
                 showToast(`¡Pago acreditado en Mercado Pago! Reserva ${mpCode} aprobada.`, 'success', 5000);
                 openVoucherModal(updated);
+                // Enviar correo automático de confirmación (idempotente si el webhook ya lo envió)
+                bookingService.sendConfirmationEmail(mpCode, { force: false }).then((res) => {
+                    if (res?.sent && !res?.alreadySent) {
+                        showToast('Te enviamos el voucher de confirmación a tu email.', 'info', 4000);
+                    }
+                });
             } else if (mpStatus === 'pending') {
                 showToast(`Tu pago en Mercado Pago está pendiente de acreditación (${mpCode}).`, 'info', 5000);
                 openVoucherModal(existing);
@@ -109,7 +132,11 @@ document.addEventListener('DOMContentLoaded', () => {
         return;
     }
 
-    // 10. Deep-links por URL (?excursion=1 o ?reservar=1)
+    // 10. Deep-links por URL (?admin=1, ?excursion=1 o ?reservar=1)
+    if (params.get('admin') === '1' || window.location.hash === '#admin') {
+        openAdminEntry();
+        return;
+    }
     const excParam = params.get('excursion');
     const bookParam = params.get('reservar');
     if (bookParam) {

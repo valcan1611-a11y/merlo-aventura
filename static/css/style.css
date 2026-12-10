@@ -175,6 +175,7 @@ details > summary::-webkit-details-marker {
     #mpCheckoutModal,
     #adminAuthModal,
     #adminModal,
+    #customerPortalModal,
     #toastContainer {
         display: none !important;
     }

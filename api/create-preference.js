@@ -68,7 +68,7 @@ module.exports = async function handler(req, res) {
             external_reference: code,
             statement_descriptor: 'MERLO AVENTURA',
             back_urls: backUrls,
-            ...(origin.startsWith('https://') ? { auto_return: 'approved' } : {})
+            ...(origin.startsWith('https://') ? { notification_url: `${origin}/api/mp-webhook`, auto_return: 'approved' } : {})
         };
 
         const mpResponse = await fetch('https://api.mercadopago.com/checkout/preferences', {
