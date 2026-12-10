@@ -942,8 +942,8 @@
                 <div class="space-y-3 mb-5">
                     <div class="flex items-center justify-between gap-3 bg-stone-950 p-3.5 rounded-xl border border-stone-800">
                         <div class="min-w-0">
-                            <span class="text-[10px] text-stone-400 font-bold uppercase block">Alias Bancario</span>
-                            <span id="transferAliasText" class="font-mono font-bold text-white text-sm sm:text-base break-all">MERLO.AVENTURA.4X4</span>
+                            <span class="text-[10px] text-stone-400 font-bold uppercase block">Alias Mercado Pago / Transferencia</span>
+                            <span id="transferAliasText" class="font-mono font-bold text-white text-sm sm:text-base break-all">gabi.tomi.mp</span>
                         </div>
                         <button type="button" id="copyAliasBtn" class="px-3.5 py-2 bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 rounded-lg text-xs font-bold flex items-center gap-1.5 shrink-0">
                             <i class="fa-regular fa-copy" aria-hidden="true"></i><span>Copiar</span>
@@ -952,8 +952,8 @@
 
                     <div class="flex items-center justify-between gap-3 bg-stone-950 p-3.5 rounded-xl border border-stone-800">
                         <div class="min-w-0">
-                            <span class="text-[10px] text-stone-400 font-bold uppercase block">CBU Oficial</span>
-                            <span id="transferCBUText" class="font-mono font-bold text-white text-xs sm:text-sm break-all">0070123430004059683921</span>
+                            <span class="text-[10px] text-stone-400 font-bold uppercase block">CVU Oficial</span>
+                            <span id="transferCBUText" class="font-mono font-bold text-white text-xs sm:text-sm break-all">0000003100094636357166</span>
                         </div>
                         <button type="button" id="copyCbuBtn" class="px-3.5 py-2 bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 rounded-lg text-xs font-bold flex items-center gap-1.5 shrink-0">
                             <i class="fa-regular fa-copy" aria-hidden="true"></i><span>Copiar</span>
@@ -963,7 +963,7 @@
                     <div class="grid grid-cols-2 gap-2 text-xs text-stone-400 bg-stone-950/60 p-3 rounded-xl border border-stone-800/70">
                         <div>Titular: <strong id="transferHolderText" class="text-white">Merlo Aventura SRL</strong></div>
                         <div>CUIT: <strong id="transferCuitText" class="text-white">30-71829384-9</strong></div>
-                        <div>Banco: <strong id="transferBankText" class="text-white">Banco Galicia</strong></div>
+                        <div>Billetera / Banco: <strong id="transferBankText" class="text-white">Mercado Pago</strong></div>
                         <div>Referencia: <strong id="transferRefDisplay" class="text-amber-400 font-mono">MA-00000</strong></div>
                     </div>
                 </div>
@@ -1010,14 +1010,20 @@
                     <div class="flex justify-between"><span>Monto:</span><strong id="mpTotalDisplay" class="text-amber-400 text-base">$0 ARS</strong></div>
                 </div>
 
-                <!-- Checkout real cuando hay Link configurado -->
+                <!-- Estado de carga mientras se genera Checkout Pro -->
+                <div id="mpLoadingBox" class="hidden py-6 flex flex-col items-center justify-center gap-2 text-xs text-sky-200">
+                    <i class="fa-solid fa-spinner fa-spin text-sky-400 text-2xl" aria-hidden="true"></i>
+                    <span class="font-semibold">Conectando con Mercado Pago Checkout Pro…</span>
+                </div>
+
+                <!-- Checkout real (Checkout Pro API o Link configurado) -->
                 <div id="mpLiveCheckoutBox" class="hidden space-y-3">
-                    <a id="mpExternalPayLink" href="#" target="_blank" rel="noopener"
+                    <a id="mpExternalPayLink" href="#" rel="noopener"
                        class="w-full py-3.5 bg-sky-500 hover:bg-sky-400 text-stone-950 font-heading font-black text-xs uppercase tracking-wider rounded-xl shadow-lg flex items-center justify-center gap-2 transition-colors">
-                        <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>
-                        <span>Ir a Pagar en Mercado Pago</span>
+                        <i class="fa-solid fa-lock" aria-hidden="true"></i>
+                        <span>Pagar Ahora con Mercado Pago</span>
                     </a>
-                    <p class="text-[11px] text-stone-400 text-center">Tu reserva quedó registrada con código único. Una vez abonado, confirmamos tu pago y emitimos la acreditación.</p>
+                    <p id="mpLiveCheckoutHint" class="text-[11px] text-stone-400 text-center">Serás redirigido al Checkout Pro oficial de Mercado Pago con el monto exacto de tu reserva.</p>
                 </div>
 
                 <!-- Modo Prueba / Demo transparente -->

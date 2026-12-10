@@ -22,11 +22,11 @@ export const SITE_CONFIG = {
         hours: 'Todos los días de 8:00 a 22:00 hs',
         instagramUrl: 'https://www.instagram.com/merlo_aventura/',
         facebookUrl: 'https://www.facebook.com/',
-        bankAlias: 'MERLO.AVENTURA.4X4',
-        bankCbu: '0070123430004059683921',
+        bankAlias: 'gabi.tomi.mp',
+        bankCbu: '0000003100094636357166',
         bankHolder: 'Merlo Aventura SRL',
         bankCuit: '30-71829384-9',
-        bankName: 'Banco Galicia / Mercado Pago',
+        bankName: 'Mercado Pago',
         mpCheckoutUrl: '',
         mpMode: 'demo', // 'link' | 'demo'
         adminPin: 'admin2026'

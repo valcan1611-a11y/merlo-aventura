@@ -4,6 +4,8 @@
  * pagos/voucher y panel de administración seguro.
  */
 
+import { bookingService } from './services/bookingService.js';
+import { showToast } from './utils/toast.js';
 import { initNavigationAndHero } from './components/navigationHero.js';
 import { initCatalog } from './components/catalog.js';
 import {
@@ -84,8 +86,30 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
-    // 9. Deep-links por URL (?excursion=1 o ?reservar=1)
+    // 9. Retorno automático desde Mercado Pago Checkout Pro (?mp_status=...&code=MA-XXXXX)
     const params = new URLSearchParams(window.location.search);
+    const mpStatus = params.get('mp_status');
+    const mpCode = params.get('code');
+    if (mpStatus && mpCode) {
+        const existing = bookingService.getByCode(mpCode);
+        if (existing) {
+            if (mpStatus === 'approved') {
+                const updated = bookingService.updateStatus(mpCode, 'approved') || existing;
+                showToast(`¡Pago acreditado en Mercado Pago! Reserva ${mpCode} aprobada.`, 'success', 5000);
+                openVoucherModal(updated);
+            } else if (mpStatus === 'pending') {
+                showToast(`Tu pago en Mercado Pago está pendiente de acreditación (${mpCode}).`, 'info', 5000);
+                openVoucherModal(existing);
+            } else {
+                showToast(`El pago en Mercado Pago no se completó (${mpCode}). Podés reintentar o transferir.`, 'warning', 5000);
+                handlePostBookingFlow(existing);
+            }
+        }
+        window.history.replaceState({}, document.title, window.location.pathname);
+        return;
+    }
+
+    // 10. Deep-links por URL (?excursion=1 o ?reservar=1)
     const excParam = params.get('excursion');
     const bookParam = params.get('reservar');
     if (bookParam) {

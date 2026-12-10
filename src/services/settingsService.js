@@ -13,7 +13,19 @@ const listeners = new Set();
 function migrateLegacySettings() {
     const existing = storageService.getJSON(SETTINGS_KEY, null);
     if (existing) {
-        return { ...SITE_CONFIG.defaults, ...existing };
+        const upgraded = { ...SITE_CONFIG.defaults, ...existing };
+        // Reemplazar placeholders viejos por los datos reales actuales
+        if (upgraded.bankAlias === 'MERLO.AVENTURA.4X4') {
+            upgraded.bankAlias = SITE_CONFIG.defaults.bankAlias;
+        }
+        if (upgraded.bankCbu === '0070123430004059683921') {
+            upgraded.bankCbu = SITE_CONFIG.defaults.bankCbu;
+        }
+        if (upgraded.bankName === 'Banco Galicia / Mercado Pago') {
+            upgraded.bankName = SITE_CONFIG.defaults.bankName;
+        }
+        storageService.setJSON(SETTINGS_KEY, upgraded);
+        return upgraded;
     }
 
     const legacyWhatsapp = storageService.getItem('ma_whatsapp', '');

@@ -136,7 +136,7 @@ export function closeTransferModal() {
     document.body.classList.remove('overflow-hidden');
 }
 
-export function openMpModal(res) {
+export async function openMpModal(res) {
     activeReservation = bookingService.getByCode(res.code) || res;
     const settings = settingsService.getSettings();
     const hasConfiguredLink = settings.mpMode === 'link' && settings.mpCheckoutUrl?.startsWith('http');
@@ -145,17 +145,12 @@ export function openMpModal(res) {
     setText('mpTourDisplay', `${activeReservation.tourName} (${formatDateES(activeReservation.tourDate)} · ${activeReservation.tourTime} hs)`);
     setText('mpTotalDisplay', formatARSFull(activeReservation.totalPrice));
 
+    const loadingBox = document.getElementById('mpLoadingBox');
     const liveBox = document.getElementById('mpLiveCheckoutBox');
     const demoBox = document.getElementById('mpDemoCheckoutBox');
     const externalLink = document.getElementById('mpExternalPayLink');
+    const liveHint = document.getElementById('mpLiveCheckoutHint');
     const requestLinkWa = document.getElementById('mpRequestLinkWhatsappBtn');
-
-    if (liveBox) liveBox.classList.toggle('hidden', !hasConfiguredLink);
-    if (demoBox) demoBox.classList.toggle('hidden', hasConfiguredLink);
-
-    if (externalLink && hasConfiguredLink) {
-        externalLink.href = settings.mpCheckoutUrl;
-    }
 
     if (requestLinkWa) {
         const msg =
@@ -165,8 +160,71 @@ export function openMpModal(res) {
         requestLinkWa.href = buildWhatsAppUrl(settings.whatsappRaw, msg);
     }
 
+    // Mostrar modal con spinner mientras consultamos /api/create-preference (Checkout Pro en Vercel)
+    if (loadingBox) loadingBox.classList.remove('hidden');
+    if (liveBox) liveBox.classList.add('hidden');
+    if (demoBox) demoBox.classList.add('hidden');
+
     document.getElementById('mpCheckoutModal')?.classList.remove('hidden');
     document.body.classList.add('overflow-hidden');
+
+    let checkoutUrl = '';
+    let isSandbox = false;
+
+    try {
+        const resp = await fetch('/api/create-preference', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                code: activeReservation.code,
+                tourName: activeReservation.tourName,
+                tourDate: activeReservation.tourDate,
+                tourTime: activeReservation.tourTime,
+                totalPax: activeReservation.totalPax,
+                totalPrice: activeReservation.totalPrice,
+                clientName: activeReservation.clientName,
+                clientEmail: activeReservation.clientEmail
+            })
+        });
+        if (resp.ok) {
+            const data = await resp.json();
+            if (data.configured && (data.init_point || data.sandbox_init_point)) {
+                isSandbox = Boolean(data.is_sandbox);
+                checkoutUrl = isSandbox ? (data.sandbox_init_point || data.init_point) : data.init_point;
+            }
+        }
+    } catch {
+        // Sin backend serverless activo (ej. vista local estática): aplicar fallback limpio
+    }
+
+    if (loadingBox) loadingBox.classList.add('hidden');
+
+    if (checkoutUrl) {
+        if (externalLink) {
+            externalLink.href = checkoutUrl;
+            externalLink.removeAttribute('target');
+        }
+        if (liveHint) {
+            liveHint.textContent = isSandbox
+                ? 'Modo Sandbox activo: serás redirigido al Checkout Pro de pruebas de Mercado Pago.'
+                : 'Checkout Pro oficial listo: al completar el pago volverás automáticamente a tu Voucher Digital.';
+        }
+        if (liveBox) liveBox.classList.remove('hidden');
+        if (demoBox) demoBox.classList.add('hidden');
+    } else if (hasConfiguredLink) {
+        if (externalLink) {
+            externalLink.href = settings.mpCheckoutUrl;
+            externalLink.setAttribute('target', '_blank');
+        }
+        if (liveHint) {
+            liveHint.textContent = 'Tu reserva quedó registrada con código único. Una vez abonado, confirmamos tu pago y acreditamos el voucher.';
+        }
+        if (liveBox) liveBox.classList.remove('hidden');
+        if (demoBox) demoBox.classList.add('hidden');
+    } else {
+        if (liveBox) liveBox.classList.add('hidden');
+        if (demoBox) demoBox.classList.remove('hidden');
+    }
 }
 
 export function closeMpModal() {
