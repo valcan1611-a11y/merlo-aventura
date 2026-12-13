@@ -68,6 +68,7 @@ function normalizeReservation(raw) {
         paymentStatus,
         confirmationEmailSent: Boolean(raw.confirmationEmailSent),
         confirmationEmailSentAt: raw.confirmationEmailSentAt || null,
+        createdBy: String(raw.createdBy || 'Web'),
         createdAt: raw.createdAt || new Date().toISOString(),
         dateCreated: raw.dateCreated || new Date().toLocaleDateString('es-AR')
     };
@@ -226,7 +227,8 @@ export const bookingService = {
             hotel: payload.hotel.trim(),
             notes: (payload.notes || '').trim(),
             paymentMethod: payload.paymentMethod,
-            paymentStatus: 'pending',
+            paymentStatus: ['pending', 'approved'].includes(payload.paymentStatus) ? payload.paymentStatus : 'pending',
+            createdBy: payload.createdBy || 'Web',
             createdAt: new Date().toISOString(),
             dateCreated: new Date().toLocaleDateString('es-AR')
         });

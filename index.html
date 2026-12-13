@@ -1178,9 +1178,18 @@
                 </div>
 
                 <form id="adminAuthForm" class="space-y-4">
-                    <input type="text" name="username" value="admin" autocomplete="username" class="sr-only" tabindex="-1" aria-hidden="true">
                     <div>
-                        <label for="adminPinInput" class="block text-xs font-semibold text-stone-300 mb-1.5">PIN / Contraseña</label>
+                        <div class="flex items-center justify-between mb-1.5">
+                            <label for="adminUsernameInput" class="block text-xs font-semibold text-stone-300">Usuario</label>
+                            <div class="flex items-center gap-1">
+                                <button type="button" data-admin-quick-user="admin" class="px-2 py-0.5 rounded-md bg-stone-800 hover:bg-stone-700 text-[10px] font-bold text-amber-300">admin</button>
+                                <button type="button" data-admin-quick-user="pia" class="px-2 py-0.5 rounded-md bg-violet-950/90 hover:bg-violet-900 border border-violet-700/60 text-[10px] font-bold text-violet-300"><i class="fa-solid fa-robot mr-1"></i>pia</button>
+                            </div>
+                        </div>
+                        <input type="text" id="adminUsernameInput" name="username" value="admin" required autocomplete="username" placeholder="Ej: admin o pia" class="w-full bg-stone-950 border border-stone-700 rounded-xl px-4 py-3 text-sm text-white focus:border-amber-500 outline-none">
+                    </div>
+                    <div>
+                        <label for="adminPinInput" class="block text-xs font-semibold text-stone-300 mb-1.5">Contraseña / PIN</label>
                         <div class="relative">
                             <input type="password" id="adminPinInput" required autocomplete="current-password" placeholder="Ingresá la clave..." class="w-full bg-stone-950 border border-stone-700 rounded-xl pl-4 pr-11 py-3 text-sm text-white focus:border-amber-500 outline-none">
                             <button type="button" id="adminPinToggleVisBtn" aria-label="Mostrar u ocultar clave" class="absolute right-3 top-1/2 -translate-y-1/2 text-stone-400 hover:text-white p-1">
@@ -1189,7 +1198,7 @@
                         </div>
                         <p id="adminPinError" class="hidden text-xs text-rose-400 mt-1.5 font-medium"></p>
                     </div>
-                    <button type="submit" class="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-stone-950 font-heading font-black text-xs uppercase tracking-wider shadow-lg transition-colors">
+                    <button type="submit" id="adminAuthSubmitBtn" class="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-stone-950 font-heading font-black text-xs uppercase tracking-wider shadow-lg transition-colors">
                         Ingresar al Panel
                     </button>
                 </form>
@@ -1206,32 +1215,88 @@
             <div class="relative w-full max-w-5xl rounded-3xl bg-stone-900 border border-stone-800 text-left shadow-2xl my-4 max-h-[93vh] flex flex-col overflow-hidden">
 
                 <!-- Header -->
-                <div class="bg-sierra-950 px-5 sm:px-6 py-4 border-b border-stone-800 flex flex-wrap items-center justify-between gap-3 shrink-0">
-                    <div>
-                        <div class="flex flex-wrap items-center gap-2">
-                            <h3 id="adminDashboardTitle" class="font-heading font-black text-lg sm:text-xl text-white">Panel de Administración</h3>
-                            <span id="adminCloudBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold bg-stone-900 text-stone-400 border border-stone-700">Verificando...</span>
-                            <span id="adminEmailBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold bg-stone-900 text-stone-400 border border-stone-700">Email...</span>
+                <div class="bg-sierra-950 px-5 sm:px-6 py-4 border-b border-stone-800 space-y-3 shrink-0">
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <h3 id="adminDashboardTitle" class="font-heading font-black text-lg sm:text-xl text-white">Panel de Administración</h3>
+                                <span id="adminCurrentUserBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold bg-amber-950/90 text-amber-300 border border-amber-700/60">Admin</span>
+                                <span id="adminCloudBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold bg-stone-900 text-stone-400 border border-stone-700">Verificando...</span>
+                                <span id="adminEmailBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold bg-stone-900 text-stone-400 border border-stone-700">Email...</span>
+                            </div>
                         </div>
-                        <p class="text-xs text-stone-400 mt-0.5">Gestión de reservas, envío de mails de confirmación, CSV y configuración</p>
+                        <div class="flex items-center gap-2">
+                            <button type="button" id="adminRefreshCloudBtn" title="Sincronizar reservas desde la nube" class="px-3 py-2 rounded-xl bg-stone-900 hover:bg-stone-800 text-amber-300 border border-stone-800 text-xs font-bold transition-colors flex items-center gap-1.5">
+                                <i class="fa-solid fa-arrows-rotate" aria-hidden="true"></i><span class="hidden sm:inline">Actualizar</span>
+                            </button>
+                            <button type="button" id="adminLogoutBtn" title="Cerrar sesión admin" class="px-3 py-2 rounded-xl bg-stone-900 hover:bg-rose-950 text-stone-300 hover:text-rose-300 border border-stone-800 text-xs font-semibold transition-colors">
+                                <i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i>
+                            </button>
+                            <button type="button" id="adminCloseBtn" aria-label="Cerrar panel de administración" class="p-2 rounded-xl text-stone-400 hover:text-white hover:bg-stone-800">
+                                <i class="fa-solid fa-xmark text-lg" aria-hidden="true"></i>
+                            </button>
+                        </div>
                     </div>
-                    <div class="flex items-center gap-2">
-                        <button type="button" id="adminRefreshCloudBtn" title="Sincronizar reservas desde la nube" class="px-3 py-2 rounded-xl bg-stone-900 hover:bg-stone-800 text-amber-300 border border-stone-800 text-xs font-bold transition-colors flex items-center gap-1.5">
-                            <i class="fa-solid fa-arrows-rotate" aria-hidden="true"></i><span class="hidden sm:inline">Actualizar</span>
-                        </button>
+
+                    <!-- Pestañas del Panel -->
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button type="button" id="adminTabCalendarBtn"></button>
                         <button type="button" id="adminTabReservationsBtn"></button>
+                        <button type="button" id="adminTabCreateBtn"></button>
+                        <button type="button" id="adminTabUsersBtn"></button>
                         <button type="button" id="adminTabSettingsBtn"></button>
-                        <button type="button" id="adminLogoutBtn" title="Cerrar sesión admin" class="px-3 py-2 rounded-xl bg-stone-900 hover:bg-rose-950 text-stone-300 hover:text-rose-300 border border-stone-800 text-xs font-semibold transition-colors">
-                            <i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i>
-                        </button>
-                        <button type="button" id="adminCloseBtn" aria-label="Cerrar panel de administración" class="p-2 rounded-xl text-stone-400 hover:text-white hover:bg-stone-800">
-                            <i class="fa-solid fa-xmark text-lg" aria-hidden="true"></i>
-                        </button>
                     </div>
                 </div>
 
                 <!-- Contenido Scrollable -->
                 <div class="overflow-y-auto p-5 sm:p-6 space-y-6">
+
+                    <!-- TAB 0: CALENDARIO DE RESERVAS Y CUPOS -->
+                    <div id="adminPanelCalendar" class="hidden space-y-5">
+                        <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+                            <!-- Grilla Mensual -->
+                            <div class="lg:col-span-2 bg-sierra-950 p-4 sm:p-5 rounded-2xl border border-stone-800 space-y-4">
+                                <div class="flex items-center justify-between gap-2">
+                                    <h4 id="calMonthLabel" class="font-heading font-black text-base text-white capitalize">Mes</h4>
+                                    <div class="flex items-center gap-1.5">
+                                        <button type="button" id="calPrevMonthBtn" aria-label="Mes anterior" class="px-2.5 py-1.5 rounded-lg bg-stone-900 hover:bg-stone-800 border border-stone-700 text-stone-200 text-xs"><i class="fa-solid fa-chevron-left"></i></button>
+                                        <button type="button" id="calTodayBtn" class="px-3 py-1.5 rounded-lg bg-stone-900 hover:bg-stone-800 border border-stone-700 text-amber-300 text-xs font-bold">Hoy</button>
+                                        <button type="button" id="calNextMonthBtn" aria-label="Mes siguiente" class="px-2.5 py-1.5 rounded-lg bg-stone-900 hover:bg-stone-800 border border-stone-700 text-stone-200 text-xs"><i class="fa-solid fa-chevron-right"></i></button>
+                                    </div>
+                                </div>
+
+                                <div class="grid grid-cols-7 gap-1.5 text-center text-[10px] font-bold uppercase text-stone-400">
+                                    <span>Lun</span><span>Mar</span><span>Mié</span><span>Jue</span><span>Vie</span><span>Sáb</span><span>Dom</span>
+                                </div>
+                                <div id="adminCalendarGrid" class="grid grid-cols-7 gap-1.5"></div>
+                            </div>
+
+                            <!-- Detalle del Día Seleccionado -->
+                            <div class="bg-sierra-950 p-4 sm:p-5 rounded-2xl border border-stone-800 space-y-4 flex flex-col justify-between">
+                                <div class="space-y-4">
+                                    <div class="flex items-center justify-between gap-2 pb-3 border-b border-stone-800">
+                                        <div>
+                                            <span class="text-[10px] uppercase font-bold text-amber-400 block">Agenda del día</span>
+                                            <strong id="calSelectedDateTitle" class="text-sm text-white font-heading">-</strong>
+                                        </div>
+                                        <button type="button" id="calQuickCreateBtn" class="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-stone-950 font-black text-[11px] flex items-center gap-1">
+                                            <i class="fa-solid fa-plus"></i><span>Reservar</span>
+                                        </button>
+                                    </div>
+
+                                    <div>
+                                        <span class="text-[10px] uppercase font-bold text-stone-400 block mb-2">Reservas cargadas</span>
+                                        <div id="calDayReservationsList" class="space-y-2 max-h-56 overflow-y-auto"></div>
+                                    </div>
+
+                                    <div class="pt-2 border-t border-stone-800">
+                                        <span class="text-[10px] uppercase font-bold text-stone-400 block mb-2">Cupos libres por excursión</span>
+                                        <div id="calDayAvailabilityList" class="max-h-52 overflow-y-auto pr-1"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
 
                     <!-- TAB 1: RESERVAS -->
                     <div id="adminPanelReservations" class="space-y-5">
@@ -1301,6 +1366,134 @@
                                 </table>
                             </div>
                         </div>
+                    </div>
+
+                    <!-- TAB 1B: CREAR NUEVA RESERVA (ADMIN / PIA IA) -->
+                    <div id="adminPanelCreate" class="hidden">
+                        <form id="adminCreateBookingForm" class="bg-stone-950 p-5 rounded-2xl border border-stone-800 space-y-5">
+                            <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-stone-800">
+                                <div>
+                                    <h4 class="font-heading font-black text-base text-white">Cargar Nueva Reserva</h4>
+                                    <p class="text-xs text-stone-400">Registra la reserva en el calendario, descuenta cupos y crea la cuenta del cliente.</p>
+                                </div>
+                                <div class="text-right">
+                                    <div id="admCreateAvailBadge" class="text-xs font-semibold text-emerald-300">Cupos libres</div>
+                                    <div id="admCreateTotalPreview" class="text-lg font-heading font-black text-amber-400">$0 ARS</div>
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
+                                <div class="sm:col-span-3">
+                                    <label for="admCreateExcursion" class="block text-stone-300 font-semibold mb-1">Excursión *</label>
+                                    <select id="admCreateExcursion" class="w-full bg-stone-900 border border-stone-700 rounded-xl p-2.5 text-white outline-none focus:border-amber-500"></select>
+                                </div>
+                                <div>
+                                    <label for="admCreateDate" class="block text-stone-300 font-semibold mb-1">Fecha de salida *</label>
+                                    <input type="date" id="admCreateDate" required class="w-full bg-stone-900 border border-stone-700 rounded-xl p-2.5 text-white outline-none focus:border-amber-500">
+                                </div>
+                                <div>
+                                    <label for="admCreateTime" class="block text-stone-300 font-semibold mb-1">Turno *</label>
+                                    <select id="admCreateTime" class="w-full bg-stone-900 border border-stone-700 rounded-xl p-2.5 text-white outline-none focus:border-amber-500"></select>
+                                </div>
+                                <div class="grid grid-cols-2 gap-2">
+                                    <div>
+                                        <label for="admCreateAdults" class="block text-stone-300 font-semibold mb-1">Adultos</label>
+                                        <input type="number" id="admCreateAdults" min="1" max="16" value="2" class="w-full bg-stone-900 border border-stone-700 rounded-xl p-2.5 text-white outline-none focus:border-amber-500">
+                                    </div>
+                                    <div>
+                                        <label for="admCreateChildren" class="block text-stone-300 font-semibold mb-1">Menores</label>
+                                        <input type="number" id="admCreateChildren" min="0" max="15" value="0" class="w-full bg-stone-900 border border-stone-700 rounded-xl p-2.5 text-white outline-none focus:border-amber-500">
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs pt-3 border-t border-stone-800">
+                                <div>
+                                    <label for="admCreateName" class="block text-stone-300 font-semibold mb-1">Nombre y Apellido *</label>
+                                    <input type="text" id="admCreateName" required placeholder="Ej: Carlos López" class="w-full bg-stone-900 border border-stone-700 rounded-xl p-2.5 text-white outline-none focus:border-amber-500">
+                                </div>
+                                <div>
+                                    <label for="admCreatePhone" class="block text-stone-300 font-semibold mb-1">WhatsApp *</label>
+                                    <input type="tel" id="admCreatePhone" required placeholder="+54 9 11 ..." class="w-full bg-stone-900 border border-stone-700 rounded-xl p-2.5 text-white outline-none focus:border-amber-500">
+                                </div>
+                                <div>
+                                    <label for="admCreateEmail" class="block text-stone-300 font-semibold mb-1">Email del cliente</label>
+                                    <input type="email" id="admCreateEmail" placeholder="cliente@ejemplo.com" class="w-full bg-stone-900 border border-stone-700 rounded-xl p-2.5 text-white outline-none focus:border-amber-500">
+                                </div>
+                                <div>
+                                    <label for="admCreateDni" class="block text-stone-300 font-semibold mb-1">DNI / Pasaporte</label>
+                                    <input type="text" id="admCreateDni" placeholder="35123456" class="w-full bg-stone-900 border border-stone-700 rounded-xl p-2.5 text-white outline-none focus:border-amber-500">
+                                </div>
+                                <div>
+                                    <label for="admCreateZone" class="block text-stone-300 font-semibold mb-1">Zona Pick-up</label>
+                                    <select id="admCreateZone" class="w-full bg-stone-900 border border-stone-700 rounded-xl p-2.5 text-white outline-none focus:border-amber-500"></select>
+                                </div>
+                                <div>
+                                    <label for="admCreateHotel" class="block text-stone-300 font-semibold mb-1">Alojamiento / Dirección</label>
+                                    <input type="text" id="admCreateHotel" placeholder="Hotel o cabaña..." class="w-full bg-stone-900 border border-stone-700 rounded-xl p-2.5 text-white outline-none focus:border-amber-500">
+                                </div>
+                                <div>
+                                    <label for="admCreatePayMethod" class="block text-stone-300 font-semibold mb-1">Medio de Pago</label>
+                                    <select id="admCreatePayMethod" class="w-full bg-stone-900 border border-stone-700 rounded-xl p-2.5 text-white outline-none focus:border-amber-500">
+                                        <option value="transferencia">Transferencia Bancaria</option>
+                                        <option value="mercadopago">Mercado Pago</option>
+                                    </select>
+                                </div>
+                                <div id="admCreateStatusWrap">
+                                    <label for="admCreateStatus" class="block text-stone-300 font-semibold mb-1">Estado inicial</label>
+                                    <select id="admCreateStatus" class="w-full bg-stone-900 border border-stone-700 rounded-xl p-2.5 text-white outline-none focus:border-amber-500">
+                                        <option value="pending">Pendiente de pago</option>
+                                        <option value="approved">Aprobada / Pagada</option>
+                                    </select>
+                                </div>
+                                <div class="sm:col-span-2">
+                                    <label for="admCreateNotes" class="block text-stone-300 font-semibold mb-1">Notas internas</label>
+                                    <input type="text" id="admCreateNotes" placeholder="Observaciones opcionales..." class="w-full bg-stone-900 border border-stone-700 rounded-xl p-2.5 text-white outline-none focus:border-amber-500">
+                                </div>
+                            </div>
+
+                            <div class="flex justify-end">
+                                <button type="submit" class="px-6 py-3 bg-amber-500 hover:bg-amber-400 text-stone-950 font-heading font-black rounded-xl text-xs uppercase tracking-wider shadow-lg transition-colors">
+                                    <i class="fa-solid fa-calendar-plus mr-1.5"></i>Guardar Reserva en Calendario
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <!-- TAB 1C: USUARIOS ADMINISTRADORES & IA PIA -->
+                    <div id="adminPanelUsers" class="hidden space-y-5">
+                        <div id="adminUsersList" class="space-y-3"></div>
+
+                        <form id="adminCreateUserForm" class="bg-stone-950 p-5 rounded-2xl border border-stone-800 space-y-4">
+                            <h4 class="text-xs uppercase font-bold text-amber-400 tracking-wider">Crear Nuevo Usuario Administrador o IA</h4>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+                                <div>
+                                    <label for="newAdmUsername" class="block text-stone-300 font-semibold mb-1">Usuario (sin espacios)</label>
+                                    <input type="text" id="newAdmUsername" required placeholder="Ej: gabriel, guia1, bot2" class="w-full bg-stone-900 border border-stone-700 rounded-xl p-2.5 text-white outline-none focus:border-amber-500">
+                                </div>
+                                <div>
+                                    <label for="newAdmDisplayName" class="block text-stone-300 font-semibold mb-1">Nombre visible</label>
+                                    <input type="text" id="newAdmDisplayName" required placeholder="Ej: Gabriel (Guía)" class="w-full bg-stone-900 border border-stone-700 rounded-xl p-2.5 text-white outline-none focus:border-amber-500">
+                                </div>
+                                <div>
+                                    <label for="newAdmRole" class="block text-stone-300 font-semibold mb-1">Rol y permisos</label>
+                                    <select id="newAdmRole" class="w-full bg-stone-900 border border-stone-700 rounded-xl p-2.5 text-white outline-none focus:border-amber-500">
+                                        <option value="operator">Operador / Guía (Calendario, Reservas, Aprobar)</option>
+                                        <option value="ai_assistant">Asistente IA (Calendario + Crear Reservas + API Key)</option>
+                                        <option value="owner">Administrador Total (Todo incluido Usuarios/Ajustes)</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label for="newAdmPassword" class="block text-stone-300 font-semibold mb-1">Contraseña (mín. 4 caracteres)</label>
+                                    <input type="password" id="newAdmPassword" required autocomplete="new-password" placeholder="Clave de acceso..." class="w-full bg-stone-900 border border-stone-700 rounded-xl p-2.5 text-white outline-none focus:border-amber-500">
+                                </div>
+                            </div>
+                            <div class="flex justify-end">
+                                <button type="submit" class="px-5 py-2.5 bg-amber-500 hover:bg-amber-400 text-stone-950 font-heading font-black rounded-xl text-xs uppercase tracking-wider shadow transition-colors">
+                                    <i class="fa-solid fa-user-plus mr-1.5"></i>Crear Usuario
+                                </button>
+                            </div>
+                        </form>
                     </div>
 
                     <!-- TAB 2: AJUSTES DEL SITIO -->
@@ -1479,7 +1672,10 @@
 
     <!-- Script de etiquetas iniciales de tabs admin -->
     <script>
+        document.getElementById('adminTabCalendarBtn').innerHTML = '<i class="fa-regular fa-calendar-days" aria-hidden="true"></i><span>Calendario</span>';
         document.getElementById('adminTabReservationsBtn').innerHTML = '<i class="fa-solid fa-list-check" aria-hidden="true"></i><span>Reservas</span>';
+        document.getElementById('adminTabCreateBtn').innerHTML = '<i class="fa-solid fa-plus" aria-hidden="true"></i><span>Nueva Reserva</span>';
+        document.getElementById('adminTabUsersBtn').innerHTML = '<i class="fa-solid fa-users-gear" aria-hidden="true"></i><span>Usuarios</span>';
         document.getElementById('adminTabSettingsBtn').innerHTML = '<i class="fa-solid fa-sliders" aria-hidden="true"></i><span>Ajustes</span>';
     </script>
 

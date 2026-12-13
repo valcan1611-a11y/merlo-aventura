@@ -6,6 +6,8 @@
 
 const RESERVATIONS_KEY = 'merlo_aventura:reservations';
 const CUSTOMERS_KEY = 'merlo_aventura:customers';
+const ADMIN_USERS_KEY = 'merlo_aventura:admin_users';
+const { DEFAULT_ADMIN_USERS } = require('./catalog');
 
 function getRedisCredentials() {
     const url = (process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL || '').trim().replace(/\/$/, '');
@@ -76,6 +78,24 @@ async function getCustomersMap() {
 async function saveCustomersMap(map) {
     if (!isCloudConfigured()) return false;
     await redisCommand(['SET', CUSTOMERS_KEY, JSON.stringify(map)]);
+    return true;
+}
+
+async function getAdminUsersList() {
+    if (!isCloudConfigured()) return DEFAULT_ADMIN_USERS.map((u) => ({ ...u }));
+    const raw = await redisCommand(['GET', ADMIN_USERS_KEY]);
+    if (!raw) return DEFAULT_ADMIN_USERS.map((u) => ({ ...u }));
+    try {
+        const parsed = typeof raw === 'string' ? JSON.parse(raw) : raw;
+        return Array.isArray(parsed) && parsed.length > 0 ? parsed : DEFAULT_ADMIN_USERS.map((u) => ({ ...u }));
+    } catch {
+        return DEFAULT_ADMIN_USERS.map((u) => ({ ...u }));
+    }
+}
+
+async function saveAdminUsersList(users) {
+    if (!isCloudConfigured()) return false;
+    await redisCommand(['SET', ADMIN_USERS_KEY, JSON.stringify(users)]);
     return true;
 }
 
@@ -229,6 +249,8 @@ module.exports = {
     saveReservationsList,
     getCustomersMap,
     saveCustomersMap,
+    getAdminUsersList,
+    saveAdminUsersList,
     normalizeEmail,
     normalizeDni,
     sendConfirmationEmail
