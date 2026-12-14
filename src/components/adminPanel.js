@@ -873,6 +873,7 @@ function renderUsersList() {
                                 </div>
                                 <div class="text-[11px] text-stone-400 leading-relaxed pt-1 border-t border-stone-800/80">
                                     <div><strong>Consultar calendario/cupos:</strong> <code class="text-emerald-300">GET ${escapeHTML(apiOrigin)}/api/pia?action=calendar&amp;date=YYYY-MM-DD</code></div>
+                                    <div><strong>Consultar clima (Merlo + Filo):</strong> <code class="text-sky-300">GET ${escapeHTML(apiOrigin)}/api/pia?action=weather&amp;date=YYYY-MM-DD</code></div>
                                     <div><strong>Crear reserva:</strong> <code class="text-amber-300">POST ${escapeHTML(apiOrigin)}/api/pia</code> (Header <code class="text-stone-200">Authorization: Bearer &lt;API_KEY&gt;</code>)</div>
                                 </div>
                             </div>

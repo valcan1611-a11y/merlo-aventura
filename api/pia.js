@@ -4,11 +4,13 @@
  *
  * Endpoints:
  * - GET  /api/pia?action=excursions          -> Catálogo oficial con precios, turnos y cupo
+ * - GET  /api/pia?action=weather             -> Clima actual en Merlo y Filo Serrano + pronóstico 7 días (opcional &date=YYYY-MM-DD)
  * - GET  /api/pia?action=calendar&month=YYYY-MM (o &date=YYYY-MM-DD) -> Calendario de reservas y cupos libres
  * - POST /api/pia                            -> Crea una nueva reserva validando cupos reales y registrando al cliente
  */
 
 const { SERVER_EXCURSIONS } = require('./_lib/catalog');
+const { fetchMerloWeather } = require('./_lib/weatherService');
 const {
     isCloudConfigured,
     getReservationsList,
@@ -80,6 +82,30 @@ module.exports = async function handler(req, res) {
 
             if (action === 'excursions') {
                 return res.status(200).json({ ok: true, cloud, excursions: SERVER_EXCURSIONS });
+            }
+
+            if (action === 'weather') {
+                const dateFilter = String(req.query?.date || '').trim(); // YYYY-MM-DD opcional
+                const requestedDays = Math.min(14, Math.max(5, Number(req.query?.days) || (dateFilter ? 14 : 7)));
+                const weather = await fetchMerloWeather({ forecastDays: requestedDays });
+                const requestedDayForecast = dateFilter
+                    ? weather.forecast.find((d) => d.date === dateFilter) || null
+                    : null;
+
+                return res.status(200).json({
+                    ok: true,
+                    agent: agent.displayName,
+                    ...weather,
+                    ...(dateFilter
+                        ? {
+                              requestedDate: dateFilter,
+                              requestedDayForecast,
+                              requestedDateNote: requestedDayForecast
+                                  ? `Pronóstico para ${dateFilter}: ${requestedDayForecast.condition}, Merlo ${requestedDayForecast.tempMin}°C–${requestedDayForecast.tempMax}°C (Filo ${requestedDayForecast.filoTempMin}°C–${requestedDayForecast.filoTempMax}°C), probabilidad de lluvia ${requestedDayForecast.rainProb}%, viento máx ${requestedDayForecast.windMax} km/h.`
+                                  : `La fecha ${dateFilter} está fuera del horizonte de pronóstico de 14 días.`
+                          }
+                        : {})
+                });
             }
 
             const all = await getReservationsList();
