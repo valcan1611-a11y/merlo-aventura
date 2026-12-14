@@ -6,6 +6,7 @@
  */
 
 const CACHE_TTL_SECONDS = 21600; // 6 horas
+const DEFAULT_PLACE_ID = 'ChIJ3aPkjbjh0pURKnagiiTdrSA';
 
 function cleanEnv(name) {
     return (process.env[name] || '').trim().replace(/^["']|["']$/g, '');
@@ -141,19 +142,16 @@ module.exports = async function handler(req, res) {
     }
 
     const apiKey = cleanEnv('GOOGLE_PLACES_API_KEY');
-    const placeId = cleanEnv('GOOGLE_PLACE_ID');
+    const placeId = cleanEnv('GOOGLE_PLACE_ID') || DEFAULT_PLACE_ID;
 
     if (!apiKey || !placeId) {
         res.setHeader('Cache-Control', 'public, s-maxage=300');
         return res.status(200).json({
             configured: false,
-            reason: 'Falta configurar GOOGLE_PLACES_API_KEY y GOOGLE_PLACE_ID en Vercel Environment Variables',
-            googleMapsUri: placeId
-                ? `https://www.google.com/maps/place/?q=place_id:${encodeURIComponent(placeId)}`
-                : 'https://www.google.com/maps/search/?api=1&query=Merlo+Aventura+Villa+de+Merlo+San+Luis',
-            writeReviewUri: placeId
-                ? `https://search.google.com/local/writereview?placeid=${encodeURIComponent(placeId)}`
-                : ''
+            reason: 'Falta configurar GOOGLE_PLACES_API_KEY en Vercel Environment Variables',
+            placeId,
+            googleMapsUri: `https://www.google.com/maps/place/?q=place_id:${encodeURIComponent(placeId)}`,
+            writeReviewUri: `https://search.google.com/local/writereview?placeid=${encodeURIComponent(placeId)}`
         });
     }
 

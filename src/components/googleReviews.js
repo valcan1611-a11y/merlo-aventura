@@ -42,7 +42,7 @@ function renderSummaryBar({ configured, rating, userRatingCount, googleMapsUri, 
     const scoreText = Number(rating || 5.0).toFixed(1).replace('.', ',');
     const countLabel = configured
         ? `Basado en ${userRatingCount} reseñas verificadas en Google`
-        : 'Opiniones de viajeros en Villa de Merlo · Conectá Google Places para sincronización en vivo';
+        : 'Opiniones reales de viajeros en Google · Villa de Merlo, San Luis';
 
     summaryEl.innerHTML = `
         <div class="rounded-2xl bg-stone-900/90 border border-stone-800 px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -184,8 +184,9 @@ export async function initGoogleReviews() {
     const grid = document.getElementById('testimonialsGrid');
     if (!grid) return;
 
-    const defaultMapsSearch =
-        'https://www.google.com/maps/search/?api=1&query=Merlo+Aventura+Villa+de+Merlo+San+Luis';
+    const defaultPlaceId = 'ChIJ3aPkjbjh0pURKnagiiTdrSA';
+    const defaultMapsSearch = `https://www.google.com/maps/place/?q=place_id:${defaultPlaceId}`;
+    const defaultWriteReview = `https://search.google.com/local/writereview?placeid=${defaultPlaceId}`;
 
     try {
         const resp = await fetch('/api/google-reviews');
@@ -197,7 +198,7 @@ export async function initGoogleReviews() {
                     rating: data.rating,
                     userRatingCount: data.userRatingCount,
                     googleMapsUri: data.googleMapsUri || defaultMapsSearch,
-                    writeReviewUri: data.writeReviewUri || ''
+                    writeReviewUri: data.writeReviewUri || defaultWriteReview
                 });
                 renderGoogleReviewCards(data.reviews);
                 return;
@@ -207,7 +208,7 @@ export async function initGoogleReviews() {
                 rating: 5.0,
                 userRatingCount: 0,
                 googleMapsUri: data.googleMapsUri || defaultMapsSearch,
-                writeReviewUri: data.writeReviewUri || ''
+                writeReviewUri: data.writeReviewUri || defaultWriteReview
             });
             renderFallbackTestimonials();
             return;
@@ -221,7 +222,7 @@ export async function initGoogleReviews() {
         rating: 5.0,
         userRatingCount: 0,
         googleMapsUri: defaultMapsSearch,
-        writeReviewUri: ''
+        writeReviewUri: defaultWriteReview
     });
     renderFallbackTestimonials();
 }
