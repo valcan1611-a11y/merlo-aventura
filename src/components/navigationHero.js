@@ -14,7 +14,6 @@ export function initNavigationAndHero({ onOpenBooking, onOpenDetail }) {
     renderHeroBadges();
     renderFleetSection();
     renderHowItWorks();
-    renderTestimonials();
     renderFaqAccordion();
     populateInquirySelect();
     renderFooterExcursions(onOpenBooking, onOpenDetail);

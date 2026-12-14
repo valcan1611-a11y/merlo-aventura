@@ -38,6 +38,8 @@ import {
     initCustomerPortal,
     isCustomerPortalOpen
 } from './components/customerPortal.js';
+import { initWeatherWidget } from './components/weatherWidget.js';
+import { initGoogleReviews } from './components/googleReviews.js';
 
 document.addEventListener('DOMContentLoaded', () => {
     // 1. Navegación, Hero, Flota, Paso a Paso, Testimonios, FAQ, Consulta y Footer
@@ -76,6 +78,10 @@ document.addEventListener('DOMContentLoaded', () => {
         onOpenPayment: (res) => handlePostBookingFlow(res),
         onOpenBooking: () => openBookingModal()
     });
+
+    // 6c. Clima en vivo (Villa de Merlo + Filo Serrano) y Reseñas de Google
+    initWeatherWidget();
+    initGoogleReviews();
 
     // Sincronizar reservas desde la nube al iniciar (si Upstash está conectado en Vercel)
     bookingService.syncFromCloud();

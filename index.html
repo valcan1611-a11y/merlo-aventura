@@ -223,6 +223,27 @@
             </div>
         </section>
 
+        <!-- CLIMA EN VIVO (VILLA DE MERLO Y FILO SERRANO) -->
+        <section id="clima" class="scroll-mt-20 py-10 sm:py-12 bg-sierra-950 border-t border-b border-stone-800/90">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2 mb-5">
+                    <div>
+                        <span class="text-amber-400 font-bold text-xs uppercase tracking-[0.18em] block mb-1">CONDICIONES EN LA SIERRA</span>
+                        <h2 class="text-xl sm:text-2xl font-heading font-black text-white uppercase tracking-tight">
+                            Clima en Vivo · Merlo &amp; Filo Serrano
+                        </h2>
+                    </div>
+                    <span id="weatherUpdatedAt" class="text-xs text-stone-400 font-medium">Actualizando pronóstico…</span>
+                </div>
+                <div id="weatherWidgetBody">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 animate-pulse">
+                        <div class="h-32 rounded-2xl bg-stone-900/80 border border-stone-800"></div>
+                        <div class="h-32 rounded-2xl bg-stone-900/80 border border-stone-800"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
         <!-- CATÁLOGO VISUAL DE EXCURSIONES CON FILTROS -->
         <section id="excursiones" class="scroll-mt-20 py-20 sm:py-24 bg-stone-900 relative">
             <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -311,17 +332,18 @@
             </div>
         </section>
 
-        <!-- TESTIMONIOS -->
-        <section id="opiniones" class="py-20 sm:py-24 bg-sierra-950 border-t border-stone-800/90">
+        <!-- RESEÑAS REALES DE GOOGLE / TESTIMONIOS -->
+        <section id="opiniones" class="scroll-mt-20 py-20 sm:py-24 bg-sierra-950 border-t border-stone-800/90">
             <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                <div class="text-center max-w-2xl mx-auto mb-14">
-                    <span class="text-amber-400 font-bold text-xs uppercase tracking-[0.18em] block mb-2">EXPERIENCIAS REALES</span>
+                <div class="text-center max-w-2xl mx-auto mb-10">
+                    <span class="text-amber-400 font-bold text-xs uppercase tracking-[0.18em] block mb-2">RESEÑAS VERIFICADAS EN GOOGLE</span>
                     <h2 class="text-3xl sm:text-4xl font-heading font-black text-white uppercase tracking-tight mb-3">
                         Lo que Dicen Nuestros Viajeros
                     </h2>
-                    <p class="text-stone-300 text-sm sm:text-base">Más de 4.000 aventureros recorrieron las sierras puntanas junto a nuestros guías habilitados.</p>
+                    <p class="text-stone-300 text-sm sm:text-base">Opiniones reales de quienes recorrieron las Sierras de los Comechingones junto a nuestros guías habilitados.</p>
                 </div>
 
+                <div id="googleReviewsSummary" class="mb-8"></div>
                 <div id="testimonialsGrid" class="grid grid-cols-1 md:grid-cols-3 gap-6 lg:gap-8"></div>
             </div>
         </section>
