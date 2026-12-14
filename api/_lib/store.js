@@ -198,8 +198,14 @@ function buildConfirmationEmailHtml(res) {
 </html>`;
 }
 
+function getEmailFrom() {
+    return (process.env.RESEND_FROM_EMAIL || 'Merlo Aventura <reservas@merlo-aventura.com>')
+        .trim()
+        .replace(/^["']|["']$/g, '');
+}
+
 async function sendConfirmationEmail(reservation) {
-    const apiKey = (process.env.RESEND_API_KEY || '').trim();
+    const apiKey = (process.env.RESEND_API_KEY || '').trim().replace(/^["']|["']$/g, '');
     if (!apiKey) {
         return {
             sent: false,
@@ -213,7 +219,7 @@ async function sendConfirmationEmail(reservation) {
         return { sent: false, configured: true, error: 'La reserva no tiene email de cliente.' };
     }
 
-    const fromEmail = (process.env.RESEND_FROM_EMAIL || 'Merlo Aventura <onboarding@resend.dev>').trim();
+    const fromEmail = getEmailFrom();
 
     const resp = await fetch('https://api.resend.com/emails', {
         method: 'POST',
@@ -245,6 +251,7 @@ async function sendConfirmationEmail(reservation) {
 module.exports = {
     isCloudConfigured,
     isEmailConfigured,
+    getEmailFrom,
     getReservationsList,
     saveReservationsList,
     getCustomersMap,

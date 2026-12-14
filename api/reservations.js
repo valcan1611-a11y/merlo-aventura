@@ -8,6 +8,7 @@
 const {
     isCloudConfigured,
     isEmailConfigured,
+    getEmailFrom,
     getReservationsList,
     saveReservationsList,
     getCustomersMap,
@@ -44,7 +45,7 @@ module.exports = async function handler(req, res) {
                 list = list.filter((r) => String(r.code || '').toUpperCase() === codeFilter);
             }
 
-            return res.status(200).json({ cloud: true, emailConfigured, reservations: list });
+            return res.status(200).json({ cloud: true, emailConfigured, emailFrom: getEmailFrom(), reservations: list });
         }
 
         const body = typeof req.body === 'string' ? JSON.parse(req.body) : (req.body || {});

@@ -40,7 +40,7 @@ module.exports = async function handler(req, res) {
 
         const proto = req.headers['x-forwarded-proto'] || 'https';
         const host = req.headers['x-forwarded-host'] || req.headers.host;
-        const origin = host ? `${proto}://${host}` : 'https://merlo-aventura.vercel.app';
+        const origin = host ? `${proto}://${host}` : 'https://www.merlo-aventura.com';
 
         const encodedCode = encodeURIComponent(code);
         const backUrls = {
