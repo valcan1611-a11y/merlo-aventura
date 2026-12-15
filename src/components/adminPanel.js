@@ -657,6 +657,7 @@ function renderReservationsTable() {
 
     const currentUser = adminUserService.getSessionUser();
     const canManageStatus = Boolean(currentUser?.permissions?.manageStatus);
+    const isOwner = currentUser?.role === 'owner';
 
     const filtered = bookingService.filter({
         query: adminState.searchQuery,
@@ -745,6 +746,13 @@ function renderReservationsTable() {
                             <button type="button" data-res-voucher="${escapeHTML(r.code)}" class="px-2 py-1 rounded-lg bg-stone-800 hover:bg-stone-700 text-stone-200 text-[11px]" title="Ver Voucher">
                                 <i class="fa-solid fa-ticket" aria-hidden="true"></i>
                             </button>
+                            ${
+                                isOwner
+                                    ? `<button type="button" data-res-delete="${escapeHTML(r.code)}" data-res-client="${escapeHTML(r.clientName)}" class="px-2 py-1 rounded-lg bg-rose-950/90 hover:bg-rose-800 text-rose-300 border border-rose-700/60 text-[11px] transition-colors" title="Eliminar reserva permanentemente (solo Administrador Principal)">
+                                           <i class="fa-solid fa-trash-can" aria-hidden="true"></i>
+                                       </button>`
+                                    : ''
+                            }
                         </div>
                     </td>
                 </tr>
@@ -798,6 +806,28 @@ function renderReservationsTable() {
             if (res) {
                 closeAdminDashboard();
                 onOpenVoucherCallback(res);
+            }
+        });
+    });
+
+    tbody.querySelectorAll('[data-res-delete]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+            if (!isOwner) return;
+            const code = btn.getAttribute('data-res-delete');
+            const client = btn.getAttribute('data-res-client') || 'cliente';
+            const confirmed = window.confirm(
+                `¿Eliminar definitivamente la reserva ${code} (${client})?\n\nEsta acción la borra de la base de datos y no se puede deshacer.`
+            );
+            if (!confirmed) return;
+
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
+            const res = await bookingService.deleteReservation(code, currentUser.username);
+            if (res.ok) {
+                showToast(`Reserva ${code} eliminada permanentemente.`, 'success');
+            } else {
+                showToast(res.error || 'No se pudo eliminar la reserva.', 'error', 5000);
+                renderReservationsTable();
             }
         });
     });

@@ -262,22 +262,13 @@ export const bookingService = {
 
     mergeCloudReservations(cloudList) {
         if (!Array.isArray(cloudList)) return localAdapter.getAll();
-        const localList = localAdapter.getAll();
-        const byCode = new Map();
-
-        // Primero locales, luego la nube sobrescribe con el estado más actualizado
-        localList.forEach((r) => byCode.set(r.code, r));
-        cloudList.forEach((raw) => {
-            const norm = normalizeReservation(raw);
-            byCode.set(norm.code, norm);
-        });
-
-        const merged = Array.from(byCode.values()).sort((a, b) =>
-            String(b.createdAt || '').localeCompare(String(a.createdAt || ''))
-        );
-        localAdapter.saveAll(merged);
+        // Cuando la nube Upstash está activa, es la fuente de verdad (evita resucitar reservas eliminadas)
+        const synced = cloudList
+            .map(normalizeReservation)
+            .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+        localAdapter.saveAll(synced);
         notifyListeners();
-        return merged;
+        return synced;
     },
 
     async syncFromCloud() {
@@ -319,6 +310,34 @@ export const bookingService = {
         }).catch(() => {});
 
         return list[idx];
+    },
+
+    async deleteReservation(code, actorUsername) {
+        const cleanCode = String(code || '').trim().toUpperCase();
+        if (!cleanCode) return { ok: false, error: 'Código inválido.' };
+
+        try {
+            const resp = await fetch('/api/reservations', {
+                method: 'DELETE',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ code: cleanCode, actorUsername })
+            });
+            if (resp.status === 403) {
+                const data = await resp.json().catch(() => ({}));
+                return { ok: false, error: data.error || 'Solo el administrador principal puede eliminar reservas.' };
+            }
+            if (!resp.ok && resp.status !== 404) {
+                const data = await resp.json().catch(() => ({}));
+                return { ok: false, error: data.error || 'No se pudo eliminar la reserva en la nube.' };
+            }
+        } catch {
+            // Modo local estático sin servidor: continuar con borrado local
+        }
+
+        const nextList = localAdapter.getAll().filter((r) => String(r.code || '').toUpperCase() !== cleanCode);
+        localAdapter.saveAll(nextList);
+        notifyListeners();
+        return { ok: true, code: cleanCode };
     },
 
     async updateStatusAndEmail(code, newStatus, { sendEmail = false } = {}) {

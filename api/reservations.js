@@ -13,6 +13,7 @@ const {
     saveReservationsList,
     getCustomersMap,
     saveCustomersMap,
+    getAdminUsersList,
     normalizeEmail,
     normalizeDni,
     sendConfirmationEmail
@@ -20,7 +21,7 @@ const {
 
 module.exports = async function handler(req, res) {
     if (req.method === 'OPTIONS') {
-        res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PATCH, OPTIONS');
+        res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PATCH, DELETE, OPTIONS');
         res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
         return res.status(204).end();
     }
@@ -137,6 +138,39 @@ module.exports = async function handler(req, res) {
                 reservation: list[idx],
                 emailResult
             });
+        }
+
+        if (req.method === 'DELETE') {
+            const code = String(body.code || req.query?.code || '').trim().toUpperCase();
+            const actorUsername = String(body.actorUsername || req.query?.actorUsername || '').trim().toLowerCase();
+
+            if (!code) {
+                return res.status(400).json({ error: 'Falta el código de reserva a eliminar.' });
+            }
+
+            // Verificar que el usuario sea Administrador Principal (role === 'owner')
+            const adminUsers = await getAdminUsersList();
+            const actor = adminUsers.find(
+                (u) => u.active !== false && String(u.username || '').toLowerCase() === actorUsername
+            );
+            if (!actor || actor.role !== 'owner') {
+                return res.status(403).json({
+                    error: 'Solo el perfil de Administrador Principal puede eliminar reservas.'
+                });
+            }
+
+            if (!cloud) {
+                return res.status(200).json({ cloud: false, deleted: true, code });
+            }
+
+            const list = await getReservationsList();
+            const nextList = list.filter((r) => String(r.code || '').toUpperCase() !== code);
+            if (nextList.length === list.length) {
+                return res.status(404).json({ error: 'Reserva no encontrada en la nube.' });
+            }
+
+            await saveReservationsList(nextList);
+            return res.status(200).json({ cloud: true, deleted: true, code });
         }
 
         return res.status(405).json({ error: 'Método no permitido' });
