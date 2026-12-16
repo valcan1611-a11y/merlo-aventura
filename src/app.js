@@ -4,6 +4,7 @@
  * pagos/voucher y panel de administración seguro.
  */
 
+import { inject } from '@vercel/analytics';
 import { bookingService } from './services/bookingService.js';
 import { showToast } from './utils/toast.js';
 import { initNavigationAndHero } from './components/navigationHero.js';
@@ -42,6 +43,9 @@ import { initWeatherWidget } from './components/weatherWidget.js';
 import { initGoogleReviews } from './components/googleReviews.js';
 
 document.addEventListener('DOMContentLoaded', () => {
+    // Initialize Vercel Web Analytics
+    inject();
+
     // 1. Navegación, Hero, Flota, Paso a Paso, Testimonios, FAQ, Consulta y Footer
     initNavigationAndHero({
         onOpenBooking: (excId) => openBookingModal(excId),
