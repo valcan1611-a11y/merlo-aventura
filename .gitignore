@@ -2,6 +2,9 @@
 venv/
 .env
 
+# Node.js dependencies
+node_modules/
+
 # Versiones duplicadas de video (se mantiene hero.mp4 a 75MB)
 hero_1080p.mp4
 hero_720p.mp4
