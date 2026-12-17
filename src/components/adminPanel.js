@@ -473,6 +473,9 @@ function renderSelectedDayPanel() {
         .sort((a, b) => String(a.tourTime).localeCompare(String(b.tourTime)));
 
     if (dayResEl) {
+        const currentUser = adminUserService.getSessionUser();
+        const isOwner = currentUser?.role === 'owner' || String(currentUser?.username || '').toLowerCase() === 'admin';
+
         if (dayReservations.length === 0) {
             dayResEl.innerHTML = '<p class="text-xs text-stone-400 py-3">No hay reservas cargadas para esta fecha.</p>';
         } else {
@@ -487,11 +490,43 @@ function renderSelectedDayPanel() {
                             </div>
                             <div class="font-bold text-white">${escapeHTML(r.tourName)}</div>
                             <div class="text-stone-300">${escapeHTML(r.clientName)} (${r.totalPax} pax) · ${escapeHTML(r.pickupZone)}</div>
-                            <div class="text-[10px] text-stone-400">Origen: ${escapeHTML(r.createdBy || 'Web')}</div>
+                            <div class="flex items-center justify-between gap-2 pt-1">
+                                <span class="text-[10px] text-stone-400">Origen: ${escapeHTML(r.createdBy || 'Web')}</span>
+                                ${
+                                    isOwner
+                                        ? `<button type="button" data-cal-delete="${escapeHTML(r.code)}" data-cal-client="${escapeHTML(r.clientName)}" class="px-2 py-1 rounded-lg bg-rose-950/90 hover:bg-rose-800 text-rose-300 border border-rose-700/60 text-[10px] font-bold inline-flex items-center gap-1 transition-colors" title="Eliminar reserva permanentemente">
+                                               <i class="fa-solid fa-trash-can" aria-hidden="true"></i><span>Eliminar</span>
+                                           </button>`
+                                        : ''
+                                }
+                            </div>
                         </div>
                     `;
                 })
                 .join('');
+
+            dayResEl.querySelectorAll('[data-cal-delete]').forEach((btn) => {
+                btn.addEventListener('click', async () => {
+                    if (!isOwner) return;
+                    const code = btn.getAttribute('data-cal-delete');
+                    const client = btn.getAttribute('data-cal-client') || 'cliente';
+                    const confirmed = window.confirm(
+                        `¿Eliminar definitivamente la reserva ${code} (${client})?\n\nEsta acción la borra de la base de datos y no se puede deshacer.`
+                    );
+                    if (!confirmed) return;
+
+                    btn.disabled = true;
+                    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
+                    const res = await bookingService.deleteReservation(code, currentUser.username);
+                    if (res.ok) {
+                        showToast(`Reserva ${code} eliminada permanentemente.`, 'success');
+                        renderCalendarView();
+                    } else {
+                        showToast(res.error || 'No se pudo eliminar la reserva.', 'error', 5000);
+                        renderSelectedDayPanel();
+                    }
+                });
+            });
         }
     }
 
@@ -657,7 +692,7 @@ function renderReservationsTable() {
 
     const currentUser = adminUserService.getSessionUser();
     const canManageStatus = Boolean(currentUser?.permissions?.manageStatus);
-    const isOwner = currentUser?.role === 'owner';
+    const isOwner = currentUser?.role === 'owner' || String(currentUser?.username || '').toLowerCase() === 'admin';
 
     const filtered = bookingService.filter({
         query: adminState.searchQuery,
@@ -748,8 +783,8 @@ function renderReservationsTable() {
                             </button>
                             ${
                                 isOwner
-                                    ? `<button type="button" data-res-delete="${escapeHTML(r.code)}" data-res-client="${escapeHTML(r.clientName)}" class="px-2 py-1 rounded-lg bg-rose-950/90 hover:bg-rose-800 text-rose-300 border border-rose-700/60 text-[11px] transition-colors" title="Eliminar reserva permanentemente (solo Administrador Principal)">
-                                           <i class="fa-solid fa-trash-can" aria-hidden="true"></i>
+                                    ? `<button type="button" data-res-delete="${escapeHTML(r.code)}" data-res-client="${escapeHTML(r.clientName)}" class="px-2.5 py-1 rounded-lg bg-rose-700 hover:bg-rose-600 text-white border border-rose-500/70 text-[11px] font-bold inline-flex items-center gap-1 transition-colors" title="Eliminar reserva permanentemente (solo Administrador Principal)">
+                                           <i class="fa-solid fa-trash-can" aria-hidden="true"></i><span>Eliminar</span>
                                        </button>`
                                     : ''
                             }
