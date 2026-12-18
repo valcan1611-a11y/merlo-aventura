@@ -75,7 +75,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // 6b. Apartado de Clientes ("Mis Reservas" con Email + DNI)
     initCustomerPortal({
         onOpenVoucher: (res) => openVoucherModal(res),
-        onOpenPayment: (res) => handlePostBookingFlow(res),
+        onOpenPayment: (res) => handlePostBookingFlow(res, { trackConversion: false }),
         onOpenBooking: () => openBookingModal()
     });
 
@@ -119,7 +119,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (mpStatus === 'approved') {
                 const updated = bookingService.updateStatus(mpCode, 'approved') || existing;
                 showToast(`¡Pago acreditado en Mercado Pago! Reserva ${mpCode} aprobada.`, 'success', 5000);
-                openVoucherModal(updated);
+                openVoucherModal(updated, { markConfirmationUrl: true, trackConversion: true });
                 // Enviar correo automático de confirmación (idempotente si el webhook ya lo envió)
                 bookingService.sendConfirmationEmail(mpCode, { force: false }).then((res) => {
                     if (res?.sent && !res?.alreadySent) {
@@ -129,12 +129,21 @@ document.addEventListener('DOMContentLoaded', () => {
             } else if (mpStatus === 'pending') {
                 showToast(`Tu pago en Mercado Pago está pendiente de acreditación (${mpCode}).`, 'info', 5000);
                 openVoucherModal(existing);
+                window.history.replaceState({}, document.title, '/');
             } else {
                 showToast(`El pago en Mercado Pago no se completó (${mpCode}). Podés reintentar o transferir.`, 'warning', 5000);
-                handlePostBookingFlow(existing);
+                handlePostBookingFlow(existing, { trackConversion: false });
             }
         }
-        window.history.replaceState({}, document.title, window.location.pathname);
+        return;
+    }
+
+    // 9b. Acceso directo o recarga en /reserva-confirmada?code=MA-XXXXX
+    if (window.location.pathname === '/reserva-confirmada' && mpCode) {
+        const existing = bookingService.getByCode(mpCode);
+        if (existing) {
+            openVoucherModal(existing, { markConfirmationUrl: true, trackConversion: false });
+        }
         return;
     }
 

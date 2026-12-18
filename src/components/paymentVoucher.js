@@ -17,6 +17,78 @@ import {
 import { showToast } from '../utils/toast.js';
 
 let activeReservation = null;
+const trackedConversionCodes = new Set();
+
+function markConfirmationUrlAndTrack(reservation, { trackConversion = true } = {}) {
+    if (!reservation?.code) return;
+    const params = new URLSearchParams({
+        code: reservation.code,
+        metodo: reservation.paymentMethod || 'transferencia'
+    });
+    const confirmUrl = `/reserva-confirmada?${params.toString()}`;
+
+    if (window.location.pathname !== '/reserva-confirmada' || window.location.search !== `?${params.toString()}`) {
+        try {
+            window.history.pushState({ view: 'reserva-confirmada', code: reservation.code }, '', confirmUrl);
+        } catch {
+            // Ignorar si el navegador bloquea pushState (ej. file://)
+        }
+    }
+
+    if (!trackConversion || trackedConversionCodes.has(reservation.code)) return;
+    trackedConversionCodes.add(reservation.code);
+
+    const payload = {
+        booking_code: reservation.code,
+        tour_name: reservation.tourName,
+        value: Number(reservation.totalPrice) || 0,
+        currency: 'ARS',
+        payment_method: reservation.paymentMethod || 'transferencia',
+        pax: Number(reservation.totalPax) || 1
+    };
+
+    // Google Tag Manager (dataLayer)
+    if (Array.isArray(window.dataLayer)) {
+        window.dataLayer.push({
+            event: 'reserva_confirmada',
+            page_path: confirmUrl,
+            ...payload
+        });
+    }
+
+    // Google Analytics 4 / Google Ads (gtag)
+    if (typeof window.gtag === 'function') {
+        window.gtag('event', 'page_view', {
+            page_title: 'Reserva Confirmada | Merlo Aventura',
+            page_location: `${window.location.origin}${confirmUrl}`,
+            page_path: confirmUrl
+        });
+        window.gtag('event', 'generate_lead', {
+            currency: 'ARS',
+            value: payload.value,
+            transaction_id: reservation.code,
+            item_name: reservation.tourName
+        });
+    }
+
+    // Vercel Web Analytics
+    if (typeof window.va === 'function') {
+        window.va('event', {
+            name: 'reserva_confirmada',
+            data: { code: reservation.code, metodo: payload.payment_method, total: payload.value }
+        });
+    }
+}
+
+function restoreHomeUrlIfConfirmation() {
+    if (window.location.pathname === '/reserva-confirmada') {
+        try {
+            window.history.replaceState({}, document.title, '/');
+        } catch {
+            // Ignorar en entornos sin history API
+        }
+    }
+}
 
 export function initPaymentAndVoucher() {
     // Transferencia
@@ -24,7 +96,7 @@ export function initPaymentAndVoucher() {
     document.getElementById('transferCloseBtn')?.addEventListener('click', closeTransferModal);
     document.getElementById('transferToVoucherBtn')?.addEventListener('click', () => {
         closeTransferModal();
-        if (activeReservation) openVoucherModal(activeReservation);
+        if (activeReservation) openVoucherModal(activeReservation, { markConfirmationUrl: true, trackConversion: false });
     });
 
     bindCopyButton('copyCodeBtn', () => activeReservation?.code || '');
@@ -36,7 +108,10 @@ export function initPaymentAndVoucher() {
     document.getElementById('mpCloseBtn')?.addEventListener('click', closeMpModal);
     document.getElementById('mpSwitchToTransferBtn')?.addEventListener('click', () => {
         closeMpModal();
-        if (activeReservation) openTransferModal(activeReservation);
+        if (activeReservation) {
+            markConfirmationUrlAndTrack(activeReservation, { trackConversion: false });
+            openTransferModal(activeReservation);
+        }
     });
     document.getElementById('mpDemoApproveBtn')?.addEventListener('click', () => {
         if (!activeReservation) return;
@@ -44,11 +119,11 @@ export function initPaymentAndVoucher() {
         activeReservation = updated;
         closeMpModal();
         showToast(`Pago demo acreditado para reserva ${updated.code}.`, 'success');
-        openVoucherModal(updated);
+        openVoucherModal(updated, { markConfirmationUrl: true, trackConversion: false });
     });
     document.getElementById('mpShowVoucherPendingBtn')?.addEventListener('click', () => {
         closeMpModal();
-        if (activeReservation) openVoucherModal(activeReservation);
+        if (activeReservation) openVoucherModal(activeReservation, { markConfirmationUrl: true, trackConversion: false });
     });
 
     // Voucher
@@ -90,8 +165,9 @@ export function initPaymentAndVoucher() {
     syncBankDetailsInTransferModal(settingsService.getSettings());
 }
 
-export function handlePostBookingFlow(reservation) {
+export function handlePostBookingFlow(reservation, { trackConversion = true } = {}) {
     activeReservation = reservation;
+    markConfirmationUrlAndTrack(reservation, { trackConversion });
     if (reservation.paymentMethod === 'mercadopago') {
         openMpModal(reservation);
     } else {
@@ -134,6 +210,7 @@ export function openTransferModal(res) {
 export function closeTransferModal() {
     document.getElementById('transferModal')?.classList.add('hidden');
     document.body.classList.remove('overflow-hidden');
+    restoreHomeUrlIfConfirmation();
 }
 
 export async function openMpModal(res) {
@@ -230,10 +307,14 @@ export async function openMpModal(res) {
 export function closeMpModal() {
     document.getElementById('mpCheckoutModal')?.classList.add('hidden');
     document.body.classList.remove('overflow-hidden');
+    restoreHomeUrlIfConfirmation();
 }
 
-export function openVoucherModal(res) {
+export function openVoucherModal(res, { markConfirmationUrl = false, trackConversion = false } = {}) {
     activeReservation = bookingService.getByCode(res.code) || res;
+    if (markConfirmationUrl) {
+        markConfirmationUrlAndTrack(activeReservation, { trackConversion });
+    }
     const settings = settingsService.getSettings();
     const statusMeta = getStatusMeta(activeReservation.paymentStatus);
 
@@ -287,6 +368,7 @@ export function openVoucherModal(res) {
 export function closeVoucherModal() {
     document.getElementById('voucherModal')?.classList.add('hidden');
     document.body.classList.remove('overflow-hidden');
+    restoreHomeUrlIfConfirmation();
 }
 
 export function isAnyPaymentOrVoucherOpen() {

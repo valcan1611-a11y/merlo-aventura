@@ -44,7 +44,7 @@ module.exports = async function handler(req, res) {
 
         const encodedCode = encodeURIComponent(code);
         const backUrls = {
-            success: `${origin}/?mp_status=approved&code=${encodedCode}`,
+            success: `${origin}/reserva-confirmada?mp_status=approved&code=${encodedCode}`,
             pending: `${origin}/?mp_status=pending&code=${encodedCode}`,
             failure: `${origin}/?mp_status=failure&code=${encodedCode}`
         };
